@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Nature-inspired calming palette */
+  --color-abide-forest: #2d4a3e;
+  --color-abide-moss: #4a6b5c;
+  --color-abide-sage: #8faa9b;
+  --color-abide-mist: #e8efe9;
+  --color-abide-cream: #f7f5f0;
+  --color-abide-gold: #c4a574;
+  --color-abide-ink: #1a2420;
+
+  --font-abide-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino,
+    Georgia, serif;
+  --font-abide-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  --radius-abide: 1rem;
+  --shadow-abide-soft: 0 8px 32px rgb(26 36 32 / 8%);
+}
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+
+  body {
+    @apply min-h-dvh bg-abide-cream text-abide-ink font-[family-name:var(--font-abide-sans)];
+  }
+
+  #root {
+    @apply min-h-dvh;
+  }
+}
