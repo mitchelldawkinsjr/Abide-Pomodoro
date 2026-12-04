@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.next/
+out/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Testing
+coverage/
+
+# Cache
+.cache/
+.turbo/
+
+# macOS
+.DS_Store
