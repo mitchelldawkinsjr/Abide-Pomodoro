@@ -20,7 +20,7 @@ export function AppShell({ children }: AppShellProps) {
           </Link>
           <nav aria-label="Primary" className="flex items-center gap-2 text-sm">
             <span className="hidden rounded-full bg-abide-mist px-3 py-1 text-abide-forest sm:inline">
-              M0 foundation
+              M1 timer & tasks
             </span>
           </nav>
         </div>
@@ -31,7 +31,7 @@ export function AppShell({ children }: AppShellProps) {
       </main>
 
       <footer className="border-t border-abide-sage/15 py-6 text-center text-xs text-abide-moss">
-        Scripture · Breathing · Artwork — coming in M2. Timer & tasks — M1.
+        Scripture · Breathing · Artwork — coming in M2.
       </footer>
     </div>
   )

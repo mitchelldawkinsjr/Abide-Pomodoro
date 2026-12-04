@@ -10,6 +10,6 @@ describe('App', () => {
       createElement(MemoryRouter, null, createElement(App)),
     )
     expect(html).toContain('Abide')
-    expect(html).toContain('A quiet place to begin')
+    expect(html).toContain('Your Pomodoro journey')
   })
 })
