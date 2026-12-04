@@ -17,6 +17,8 @@ out/
 
 # Testing
 coverage/
+playwright-report/
+test-results/
 
 # Cache
 .cache/
