@@ -93,6 +93,7 @@ describe('createLocalStorageAdapter', () => {
     state.timer = {
       phase: 'focus',
       deadlineAt: Date.now() + 25 * 60 * 1000,
+      pausedFromPhase: null,
       sessionId: 'active-1',
       completedFocusInJourney: 2,
       creditedCompletions: [],

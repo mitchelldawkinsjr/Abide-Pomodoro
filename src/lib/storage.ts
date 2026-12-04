@@ -41,6 +41,17 @@ function validatePersistedState(raw: unknown): PersistedAppState | null {
     return null
   }
 
+  const pausedFromRaw = timer.pausedFromPhase
+  if (
+    pausedFromRaw !== undefined &&
+    pausedFromRaw !== null &&
+    pausedFromRaw !== 'focus' &&
+    pausedFromRaw !== 'shortBreak' &&
+    pausedFromRaw !== 'longBreak'
+  ) {
+    return null
+  }
+
   const tasks = raw.tasks
   if (
     !isRecord(tasks) ||
@@ -95,6 +106,12 @@ function validatePersistedState(raw: unknown): PersistedAppState | null {
     timer: {
       phase: timer.phase,
       deadlineAt: timer.deadlineAt,
+      pausedFromPhase:
+        timer.pausedFromPhase === 'focus' ||
+        timer.pausedFromPhase === 'shortBreak' ||
+        timer.pausedFromPhase === 'longBreak'
+          ? timer.pausedFromPhase
+          : null,
       sessionId: timer.sessionId,
       completedFocusInJourney: timer.completedFocusInJourney,
       creditedCompletions: credited,

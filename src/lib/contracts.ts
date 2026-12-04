@@ -36,11 +36,16 @@ export type TimerAction =
 
 export type TimerCompletionKind = 'focus' | 'shortBreak' | 'longBreak'
 
+/** Interval phases that can run a countdown (not idle/ready/paused). */
+export type RunningTimerPhase = 'focus' | 'shortBreak' | 'longBreak'
+
 /** Persisted active session (deadline-based countdown). */
 export interface TimerSessionState {
   phase: TimerPhase
   /** Wall-clock ms when the current interval ends (null when idle/ready). */
   deadlineAt: number | null
+  /** When phase is `paused`, the interval to resume after pause. */
+  pausedFromPhase: RunningTimerPhase | null
   /** Monotonic session id to prevent duplicate completion credit. */
   sessionId: string
   /** Focus sessions completed in the current journey (0–4). M1 owns transitions. */
@@ -184,6 +189,7 @@ export interface PersistedAppState {
 export const IDLE_TIMER_SESSION: TimerSessionState = {
   phase: 'idle',
   deadlineAt: null,
+  pausedFromPhase: null,
   sessionId: '',
   completedFocusInJourney: 0,
   creditedCompletions: [],

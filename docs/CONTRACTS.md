@@ -7,7 +7,7 @@ Authoritative TypeScript definitions live in `src/lib/contracts.ts`. This docume
 - **Phases:** `idle` → `ready` → `focus` | `shortBreak` | `longBreak`, with `paused` overlay.
 - **Actions:** see `TIMER_PHASE_TRANSITIONS`.
 - **Completion events:** `TimerCompletionEvent` with `sessionId` for idempotent credit; skipped/reset focus must not emit focus completion.
-- **Persistence:** full `TimerSessionState` including `deadlineAt` for reload recovery.
+- **Persistence:** full `TimerSessionState` including `deadlineAt` and `pausedFromPhase` for reload recovery.
 
 ## Tasks (M1)
 
