@@ -60,11 +60,10 @@ export function formatCountdown(remainingMs: number): string {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 }
 
-export function phaseLabel(phase: TimerPhase, pausedFrom: RunningTimerPhase | null): string {
+export function phaseLabel(phase: TimerPhase): string {
   if (phase === 'paused') {
     return 'Paused'
   }
-  void pausedFrom
   switch (phase) {
     case 'idle':
       return 'Idle'

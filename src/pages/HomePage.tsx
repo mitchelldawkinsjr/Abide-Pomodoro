@@ -35,7 +35,7 @@ export function HomePage() {
         remainingMs={remainingMs}
         dispatch={dispatch}
         showTaskReminder={showTaskReminder}
-        onDismissReminder={() => setReminderDismissed(true)}
+        onDismissReminder={() => { setReminderDismissed(true); }}
       />
 
       <SettingsPanel settings={settings} onChange={updateSettings} />

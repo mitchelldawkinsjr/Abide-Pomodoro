@@ -36,14 +36,18 @@ function loadInitialState(adapter: StorageAdapter): PomodoroStore {
 
 export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
   const [state, setState] = useState<PomodoroStore>(() => loadInitialState(adapter))
-  const [, setTick] = useState(0)
+  const [nowMs, setNowMs] = useState(() => Date.now())
   const stateRef = useRef(state)
-  stateRef.current = state
+
+  useEffect(() => {
+    stateRef.current = state
+  }, [state])
 
   const persist = useCallback(
     (next: PomodoroStore) => {
       stateRef.current = next
       setState(next)
+      setNowMs(Date.now())
       adapter.write(next)
     },
     [adapter],
@@ -73,10 +77,11 @@ export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
     const id = window.setInterval(() => {
       const current = stateRef.current
       const phase = current.timer.phase
+      const now = Date.now()
       if (phase !== 'focus' && phase !== 'shortBreak' && phase !== 'longBreak') {
+        setNowMs(now)
         return
       }
-      const now = Date.now()
       const { timer, completions } = reduceTimer(
         current.timer,
         'tick',
@@ -84,8 +89,8 @@ export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
         current.settings.durations,
         current.tasks.activeTaskId,
       )
+      setNowMs(now)
       if (timer === current.timer && completions.length === 0) {
-        setTick((t) => t + 1)
         return
       }
       const tasks =
@@ -93,9 +98,8 @@ export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
           ? applyCompletionEvents(current.tasks, completions)
           : current.tasks
       persist({ ...current, timer, tasks })
-      setTick((t) => t + 1)
     }, 250)
-    return () => window.clearInterval(id)
+    return () => { window.clearInterval(id); }
   }, [persist])
 
   const updateTasks = useCallback(
@@ -119,7 +123,7 @@ export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
     [persist],
   )
 
-  const remainingMs = getRemainingMs(state.timer, Date.now())
+  const remainingMs = getRemainingMs(state.timer, nowMs)
 
   return {
     state,

@@ -67,7 +67,8 @@ describe('pomodoroState', () => {
     t = reduceTimer(t, 'start', t0, fastDurations).timer
     t = reduceTimer(t, 'start', t0, fastDurations).timer
     const sessionId = t.sessionId
-    const end = t.deadlineAt!
+    expect(t.deadlineAt).not.toBeNull()
+    const end = t.deadlineAt ?? t0
     let r = reduceTimer(t, 'tick', end, fastDurations, 'task-1')
     expect(r.completions).toHaveLength(1)
     expect(r.completions[0]?.kind).toBe('focus')
@@ -101,18 +102,20 @@ describe('pomodoroState', () => {
 
   it('advances to long break after four focus completions', () => {
     let t = IDLE_TIMER_SESSION
-    let now = 0
+    const now = 0
     t = reduceTimer(t, 'start', now, fastDurations).timer
 
     for (let i = 0; i < 4; i++) {
       t = reduceTimer(t, 'start', now, fastDurations).timer
-      const focusEnd = t.deadlineAt!
+      expect(t.deadlineAt).not.toBeNull()
+      const focusEnd = t.deadlineAt ?? now
       const focusResult = reduceTimer(t, 'tick', focusEnd, fastDurations)
       t = focusResult.timer
       expect(focusResult.completions[0]?.kind).toBe('focus')
       if (i < 3) {
         expect(t.phase).toBe('shortBreak')
-        const breakEnd = t.deadlineAt!
+        expect(t.deadlineAt).not.toBeNull()
+        const breakEnd = t.deadlineAt ?? now
         t = reduceTimer(t, 'tick', breakEnd, fastDurations).timer
         expect(t.phase).toBe('ready')
       }
@@ -126,7 +129,8 @@ describe('pomodoroState', () => {
     const t0 = 0
     t = reduceTimer(t, 'start', t0, fastDurations).timer
     t = reduceTimer(t, 'start', t0, fastDurations).timer
-    const end = t.deadlineAt! + 1000
+    expect(t.deadlineAt).not.toBeNull()
+    const end = (t.deadlineAt ?? t0) + 1000
     const r = reconcileTimerAfterLoad(t, end, fastDurations, null)
     expect(r.completions).toHaveLength(1)
     expect(r.timer.phase).toBe('shortBreak')

@@ -45,13 +45,13 @@ export function Timer({
 
   const primaryAction = (): { label: string; action: () => void } | null => {
     if (phase === 'idle' || phase === 'ready') {
-      return { label: phase === 'idle' ? 'Begin journey' : 'Start focus', action: () => dispatch('start') }
+      return { label: phase === 'idle' ? 'Begin journey' : 'Start focus', action: () => { dispatch('start'); } }
     }
     if (phase === 'paused') {
-      return { label: 'Resume', action: () => dispatch('resume') }
+      return { label: 'Resume', action: () => { dispatch('resume'); } }
     }
     if (isCounting) {
-      return { label: 'Pause', action: () => dispatch('pause') }
+      return { label: 'Pause', action: () => { dispatch('pause'); } }
     }
     return null
   }
@@ -71,7 +71,7 @@ export function Timer({
         className="text-xs font-medium uppercase tracking-[0.2em] text-abide-gold"
         data-testid="timer-phase"
       >
-        {phaseLabel(phase, timer.pausedFromPhase)}
+        {phaseLabel(phase)}
       </p>
 
       <p
@@ -85,7 +85,7 @@ export function Timer({
 
       <div
         className="mt-4 flex justify-center gap-2"
-        aria-label={`${timer.completedFocusInJourney} of ${settings.durations.focusSessionsPerJourney} focus sessions completed in this journey`}
+        aria-label={`${String(timer.completedFocusInJourney)} of ${String(settings.durations.focusSessionsPerJourney)} focus sessions completed in this journey`}
       >
         {indicators.map((filled, i) => (
           <span
@@ -125,12 +125,12 @@ export function Timer({
           </Button>
         )}
         {canApplyAction(phase, 'skip') && (
-          <Button type="button" variant="secondary" onClick={() => dispatch('skip')}>
+          <Button type="button" variant="secondary" onClick={() => { dispatch('skip'); }}>
             Skip
           </Button>
         )}
         {canApplyAction(phase, 'reset') && phase !== 'idle' && (
-          <Button type="button" variant="ghost" onClick={() => dispatch('reset')}>
+          <Button type="button" variant="ghost" onClick={() => { dispatch('reset'); }}>
             Reset
           </Button>
         )}

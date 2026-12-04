@@ -56,8 +56,7 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
         <button
           type="button"
           className="text-xs text-abide-moss underline hover:text-abide-forest"
-          onClick={() =>
-            onChange({ ...settings, durations: { ...DEFAULT_DURATIONS } })
+          onClick={() => { onChange({ ...settings, durations: { ...DEFAULT_DURATIONS } }); }
           }
         >
           Reset defaults
@@ -67,23 +66,22 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
         <DurationField
           label="Focus (min)"
           minutes={settings.durations.focusMinutes}
-          onMinutes={(focusMinutes) => patchDurations({ focusMinutes })}
+          onMinutes={(focusMinutes) => { patchDurations({ focusMinutes }); }}
         />
         <DurationField
           label="Short break"
           minutes={settings.durations.shortBreakMinutes}
-          onMinutes={(shortBreakMinutes) => patchDurations({ shortBreakMinutes })}
+          onMinutes={(shortBreakMinutes) => { patchDurations({ shortBreakMinutes }); }}
         />
         <DurationField
           label="Long break"
           minutes={settings.durations.longBreakMinutes}
-          onMinutes={(longBreakMinutes) => patchDurations({ longBreakMinutes })}
+          onMinutes={(longBreakMinutes) => { patchDurations({ longBreakMinutes }); }}
         />
         <DurationField
           label="Sessions / journey"
           minutes={settings.durations.focusSessionsPerJourney}
-          onMinutes={(focusSessionsPerJourney) =>
-            patchDurations({ focusSessionsPerJourney })
+          onMinutes={(focusSessionsPerJourney) => { patchDurations({ focusSessionsPerJourney }); }
           }
         />
       </div>

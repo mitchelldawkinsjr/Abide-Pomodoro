@@ -22,7 +22,7 @@ export function TaskList({ tasks, onChange, timerPhase }: TaskListProps) {
 
   const canSelect = timerPhase === 'idle' || timerPhase === 'ready' || timerPhase === 'paused'
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleAdd = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!title.trim()) return
     const est = estimate.trim() ? parseInt(estimate, 10) : null
@@ -48,7 +48,7 @@ export function TaskList({ tasks, onChange, timerPhase }: TaskListProps) {
           <input
             type="text"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => { setTitle(e.target.value); }}
             className="rounded-lg border border-abide-sage/30 bg-abide-cream/50 px-3 py-2 text-abide-forest"
             placeholder="What are you focusing on?"
           />
@@ -59,7 +59,7 @@ export function TaskList({ tasks, onChange, timerPhase }: TaskListProps) {
             type="number"
             min={1}
             value={estimate}
-            onChange={(e) => setEstimate(e.target.value)}
+            onChange={(e) => { setEstimate(e.target.value); }}
             className="rounded-lg border border-abide-sage/30 bg-abide-cream/50 px-3 py-2 text-abide-forest"
             placeholder="—"
           />
@@ -95,14 +95,14 @@ export function TaskList({ tasks, onChange, timerPhase }: TaskListProps) {
                 <input
                   type="text"
                   value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
+                  onChange={(e) => { setEditTitle(e.target.value); }}
                   className="flex-1 rounded-lg border border-abide-sage/30 px-2 py-1"
                   autoFocus
                 />
                 <Button type="submit" variant="primary">
                   Save
                 </Button>
-                <Button type="button" variant="ghost" onClick={() => setEditingId(null)}>
+                <Button type="button" variant="ghost" onClick={() => { setEditingId(null); }}>
                   Cancel
                 </Button>
               </form>
@@ -120,7 +120,7 @@ export function TaskList({ tasks, onChange, timerPhase }: TaskListProps) {
                   <p className="text-xs text-abide-moss">
                     {task.completedFocusSessions}
                     {task.estimatedFocusSessions != null
-                      ? ` / ${task.estimatedFocusSessions}`
+                      ? ` / ${String(task.estimatedFocusSessions)}`
                       : ''}{' '}
                     focus sessions
                   </p>
@@ -130,7 +130,7 @@ export function TaskList({ tasks, onChange, timerPhase }: TaskListProps) {
                     type="button"
                     variant="ghost"
                     disabled={!canSelect || task.isDone}
-                    onClick={() => onChange(setActiveTask(tasks, task.id))}
+                    onClick={() => { onChange(setActiveTask(tasks, task.id)); }}
                     aria-pressed={tasks.activeTaskId === task.id}
                   >
                     {tasks.activeTaskId === task.id ? 'Active' : 'Select'}
@@ -148,8 +148,7 @@ export function TaskList({ tasks, onChange, timerPhase }: TaskListProps) {
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() =>
-                      onChange(updateTask(tasks, task.id, { isDone: !task.isDone }))
+                    onClick={() => { onChange(updateTask(tasks, task.id, { isDone: !task.isDone })); }
                     }
                   >
                     {task.isDone ? 'Undo' : 'Done'}
@@ -157,7 +156,7 @@ export function TaskList({ tasks, onChange, timerPhase }: TaskListProps) {
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => onChange(deleteTask(tasks, task.id))}
+                    onClick={() => { onChange(deleteTask(tasks, task.id)); }}
                   >
                     Delete
                   </Button>
