@@ -13,10 +13,11 @@ test.describe('Pomodoro timer', () => {
     test.setTimeout(60_000)
     await expect(page.getByRole('heading', { name: 'Your Pomodoro journey' })).toBeVisible()
 
+    await page.waitForFunction(() => localStorage.getItem('abide.appState') !== null)
     await page.evaluate(() => {
       const key = 'abide.appState'
       const raw = localStorage.getItem(key)
-      if (!raw) return
+      if (!raw) throw new Error('missing app state')
       const state = JSON.parse(raw) as {
         settings: { durations: { focusMinutes: number; shortBreakMinutes: number } }
       }
@@ -26,8 +27,9 @@ test.describe('Pomodoro timer', () => {
     })
     await page.reload()
 
-    await page.getByRole('button', { name: 'Begin journey' }).click()
-    await page.getByRole('button', { name: 'Start focus' }).click()
+    await page.getByTestId('timer-primary-action').click()
+    await expect(page.getByTestId('timer-phase')).toHaveText('Ready')
+    await page.getByTestId('timer-primary-action').click()
 
     await expect(page.getByTestId('timer-phase')).toHaveText('Focus')
     await expect(page.getByRole('timer')).toBeVisible()
@@ -40,9 +42,12 @@ test.describe('Pomodoro timer', () => {
   })
 
   test('restores timer after reload', async ({ page }) => {
+    test.setTimeout(60_000)
+    await page.getByTestId('toggle-settings').click()
     await page.getByLabel('Focus (min)').fill('1')
-    await page.getByRole('button', { name: 'Begin journey' }).click()
-    await page.getByRole('button', { name: 'Start focus' }).click()
+    await page.getByTestId('timer-primary-action').click()
+    await expect(page.getByTestId('timer-phase')).toHaveText('Ready')
+    await page.getByTestId('timer-primary-action').click()
     await expect(page.getByTestId('timer-phase')).toHaveText('Focus')
 
     const timeBefore = await page.getByRole('timer').textContent()

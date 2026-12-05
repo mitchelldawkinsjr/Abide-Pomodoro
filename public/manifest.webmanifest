@@ -1,0 +1,24 @@
+{
+  "name": "Abide — Faith-centered Pomodoro",
+  "short_name": "Abide",
+  "description": "Focus with purpose. Rest in His presence. Scripture, breathing, and progressive artwork.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f5f0",
+  "theme_color": "#2d4a3e",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

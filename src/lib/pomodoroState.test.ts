@@ -61,6 +61,18 @@ describe('pomodoroState', () => {
     expect(getRemainingMs(t, later)).toBe(20 * 60_000 - 60_000)
   })
 
+  it('completes focus after pause and resume when deadline passes', () => {
+    let t = IDLE_TIMER_SESSION
+    const t0 = 1_000_000
+    t = reduceTimer(t, 'start', t0, fastDurations).timer
+    t = reduceTimer(t, 'start', t0, fastDurations).timer
+    t = reduceTimer(t, 'pause', t0 + 1000, fastDurations).timer
+    t = reduceTimer(t, 'resume', t0 + 2000, fastDurations).timer
+    const end = t.deadlineAt ?? t0
+    const r = reduceTimer(t, 'tick', end, fastDurations, null)
+    expect(r.timer.phase).toBe('shortBreak')
+  })
+
   it('credits focus once when interval completes', () => {
     let t = IDLE_TIMER_SESSION
     const t0 = 1000
