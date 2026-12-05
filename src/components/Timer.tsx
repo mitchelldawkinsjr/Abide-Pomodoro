@@ -120,7 +120,12 @@ export function Timer({
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {primary && !(showTaskReminder && phase === 'ready') && (
-          <Button type="button" variant="primary" onClick={primary.action}>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={primary.action}
+            data-testid="timer-primary-action"
+          >
             {primary.label}
           </Button>
         )}
