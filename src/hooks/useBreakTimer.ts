@@ -59,24 +59,31 @@ export function useBreakTimer(
     const enteredBreak = isBreakPhase(timer.phase) && !isBreakPhase(prev)
     const leftBreak = !isBreakPhase(timer.phase) && isBreakPhase(prev)
 
-    if (leftBreak || timer.phase === 'idle' || timer.phase === 'focus' || timer.phase === 'ready') {
-      resetBreathing()
-      return
+    const syncBreathing = () => {
+      if (leftBreak || timer.phase === 'idle' || timer.phase === 'focus' || timer.phase === 'ready') {
+        resetBreathing()
+        return
+      }
+
+      if (enteredBreak && options.breathingEnabled) {
+        const now = Date.now()
+        setBreathing(startBreathing(now, config))
+        return
+      }
+
+      if (timer.phase === 'paused' && timer.pausedFromPhase && isBreakPhase(timer.pausedFromPhase)) {
+        setBreathing((s) => pauseBreathing(s, nowMs))
+        return
+      }
+
+      if (prev === 'paused' && isBreakPhase(timer.phase)) {
+        setBreathing((s) => resumeBreathing(s, nowMs))
+      }
     }
 
-    if (enteredBreak && options.breathingEnabled) {
-      const now = Date.now()
-      setBreathing(startBreathing(now, config))
-      return
-    }
-
-    if (timer.phase === 'paused' && timer.pausedFromPhase && isBreakPhase(timer.pausedFromPhase)) {
-      setBreathing((s) => pauseBreathing(s, nowMs))
-      return
-    }
-
-    if (prev === 'paused' && isBreakPhase(timer.phase)) {
-      setBreathing((s) => resumeBreathing(s, nowMs))
+    const handle = window.setTimeout(syncBreathing, 0)
+    return () => {
+      window.clearTimeout(handle)
     }
   }, [timer.phase, timer.pausedFromPhase, options.breathingEnabled, config, nowMs, resetBreathing])
 

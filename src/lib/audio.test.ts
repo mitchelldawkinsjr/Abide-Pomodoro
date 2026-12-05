@@ -14,7 +14,7 @@ describe('audio', () => {
     const Original = globalThis.AudioContext
     globalThis.AudioContext = vi.fn(() => {
       throw new Error('blocked')
-    }) as unknown as typeof AudioContext
+    })
     await expect(unlockAudio()).resolves.toBe(false)
     globalThis.AudioContext = Original
   })

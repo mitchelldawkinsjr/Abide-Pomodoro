@@ -6,6 +6,14 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
+function isStandaloneInstall(): boolean {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    ('standalone' in navigator &&
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
+  )
+}
+
 function detectPlatform(): 'ios' | 'android' | 'desktop' {
   const ua = navigator.userAgent.toLowerCase()
   if (/iphone|ipad|ipod/.test(ua)) return 'ios'
@@ -15,16 +23,11 @@ function detectPlatform(): 'ios' | 'android' | 'desktop' {
 
 export function InstallGuide() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
-  const [installed, setInstalled] = useState(false)
+  const [installed, setInstalled] = useState(isStandaloneInstall)
   const [dismissed, setDismissed] = useState(false)
   const platform = detectPlatform()
 
   useEffect(() => {
-    const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      ('standalone' in navigator && (navigator as Navigator & { standalone?: boolean }).standalone)
-    setInstalled(Boolean(standalone))
-
     const onBeforeInstall = (e: Event) => {
       e.preventDefault()
       setDeferred(e as BeforeInstallPromptEvent)

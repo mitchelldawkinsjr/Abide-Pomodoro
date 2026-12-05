@@ -85,7 +85,7 @@ function advancePhase(
   const ms = config.phaseSeconds * 1000
   return {
     ...state,
-    phase: PHASE_ORDER[nextIdx]!,
+    phase: PHASE_ORDER[nextIdx],
     phaseEndsAt: now + ms,
     isActive: true,
     skipped: false,
