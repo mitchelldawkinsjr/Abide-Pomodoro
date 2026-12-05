@@ -13,6 +13,8 @@ export const ARTWORK_CATALOG: ArtworkAsset[] = [
   },
 ]
 
+const DEFAULT_ARTWORK = ARTWORK_CATALOG[0] satisfies ArtworkAsset
+
 export function getArtworkById(id: string): ArtworkAsset {
-  return ARTWORK_CATALOG.find((a) => a.id === id) ?? ARTWORK_CATALOG[0]!
+  return ARTWORK_CATALOG.find((a) => a.id === id) ?? DEFAULT_ARTWORK
 }

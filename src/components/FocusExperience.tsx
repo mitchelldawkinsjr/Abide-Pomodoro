@@ -12,11 +12,11 @@ import { useFullscreenMode } from '@/hooks/useFullscreenMode'
 import { primeAudioFromGesture, usePhaseChimes } from '@/hooks/usePhaseChimes'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { usePomodoroTimer } from '@/hooks/usePomodoroTimer'
-import type { ScripturePassage, SettingsState, TimerAction } from '@/lib/contracts'
+import type { SettingsState, TimerAction } from '@/lib/contracts'
 import { getRemainingMs } from '@/lib/pomodoroState'
 import { hashString, scriptureForTimerPhase } from '@/lib/scriptureSelection'
 import { getActiveTask } from '@/lib/taskManager'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 export function FocusExperience() {
   const {
@@ -42,9 +42,12 @@ export function FocusExperience() {
 
   const [reminderDismissed, setReminderDismissed] = useState(false)
   const [nowMs, setNowMs] = useState(() => Date.now())
-  const [displayedPassage, setDisplayedPassage] = useState<ScripturePassage | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [reducedMotion, setReducedMotion] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
 
   useWakeLock(settings.wakeLockEnabled, timer.phase)
   usePhaseChimes(settings.soundEnabled, timer.phase)
@@ -66,7 +69,6 @@ export function FocusExperience() {
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReducedMotion(mq.matches)
     const onChange = () => { setReducedMotion(mq.matches); }
     mq.addEventListener('change', onChange)
     return () => { mq.removeEventListener('change', onChange); }
@@ -85,24 +87,25 @@ export function FocusExperience() {
 
   const scriptureKey = `${timer.phase}:${timer.sessionId}:${String(timer.completedFocusInJourney)}`
 
+  const scriptureResult = useMemo(
+    () =>
+      scriptureForTimerPhase(
+        timer.phase,
+        scripture.lastPassageId,
+        hashString(scriptureKey),
+      ),
+    [timer.phase, scripture.lastPassageId, scriptureKey],
+  )
+  const displayedPassage = scriptureResult?.passage ?? null
+
   useEffect(() => {
-    const result = scriptureForTimerPhase(
-      timer.phase,
-      scripture.lastPassageId,
-      hashString(scriptureKey),
-    )
-    if (!result) {
-      setDisplayedPassage(null)
-      return
-    }
-    setDisplayedPassage(result.passage)
-    const passageId = result.passage.id
+    if (!scriptureResult) return
+    const passageId = scriptureResult.passage.id
     const handle = window.setTimeout(() => {
       updateScripture(passageId)
     }, 0)
     return () => { window.clearTimeout(handle); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- scriptureKey gates rotation
-  }, [scriptureKey, updateScripture, timer.phase])
+  }, [scriptureResult, updateScripture])
 
   const { breathing, onBreak, skipBreathing } = useBreakTimer(timer, nowMs, {
     breathingEnabled: settings.breathingEnabled,

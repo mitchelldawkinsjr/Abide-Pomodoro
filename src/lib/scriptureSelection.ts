@@ -37,8 +37,11 @@ export function selectScripturePassage(
   const seed =
     options?.seed ??
     hashString(`${context.moment}:${context.lastPassageId ?? 'none'}:${String(Date.now())}`)
+  if (list.length === 0) {
+    throw new Error('Scripture passage pool is empty')
+  }
   const index = seed % list.length
-  return list[index]!
+  return list[index]
 }
 
 export function scriptureForTimerPhase(

@@ -15,16 +15,18 @@ function detectPlatform(): 'ios' | 'android' | 'desktop' {
 
 export function InstallGuide() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
-  const [installed, setInstalled] = useState(false)
+  const [installed, setInstalled] = useState(() => {
+    if (typeof window === 'undefined') return false
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      ('standalone' in navigator &&
+        Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
+    return standalone
+  })
   const [dismissed, setDismissed] = useState(false)
   const platform = detectPlatform()
 
   useEffect(() => {
-    const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      ('standalone' in navigator && (navigator as Navigator & { standalone?: boolean }).standalone)
-    setInstalled(Boolean(standalone))
-
     const onBeforeInstall = (e: Event) => {
       e.preventDefault()
       setDeferred(e as BeforeInstallPromptEvent)

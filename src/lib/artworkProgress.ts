@@ -11,10 +11,7 @@ export function applyArtworkOnCompletion(
     if (room <= 0) return progress
     return { ...progress, pendingSegments: progress.pendingSegments + 1 }
   }
-  if (kind === 'shortBreak' || kind === 'longBreak') {
-    return commitPendingSegments(progress, asset)
-  }
-  return progress
+  return commitPendingSegments(progress, asset)
 }
 
 export function commitPendingSegments(

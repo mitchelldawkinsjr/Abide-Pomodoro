@@ -12,9 +12,11 @@ describe('audio', () => {
 
   it('unlock returns false when AudioContext fails', async () => {
     const Original = globalThis.AudioContext
-    globalThis.AudioContext = vi.fn(() => {
+    const BrokenAudioContext = vi.fn(() => {
       throw new Error('blocked')
-    }) as unknown as typeof AudioContext
+    })
+    Object.assign(BrokenAudioContext, Original)
+    globalThis.AudioContext = BrokenAudioContext
     await expect(unlockAudio()).resolves.toBe(false)
     globalThis.AudioContext = Original
   })

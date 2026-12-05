@@ -7,6 +7,7 @@ export function useWakeLock(
   timerPhase: string,
 ): { supported: boolean } {
   const handleRef = useRef<WakeLockHandle | null>(null)
+  const enabledRef = useRef(enabled)
   const supported = isWakeLockSupported()
 
   const activePhase =
@@ -15,34 +16,36 @@ export function useWakeLock(
     timerPhase === 'longBreak'
 
   useEffect(() => {
+    enabledRef.current = enabled
+  }, [enabled])
+
+  useEffect(() => {
     if (!enabled || !supported || !activePhase) {
       void handleRef.current?.release()
       handleRef.current = null
       return
     }
 
-    let cancelled = false
+    const cancelledRef = { current: false }
     void (async () => {
       const lock = await requestWakeLock()
-      if (cancelled) {
-        await lock?.release()
+      if (cancelledRef.current) {
+        if (lock) await lock.release()
         return
       }
       handleRef.current = lock
     })()
 
     const onVisibility = () => {
-      if (document.visibilityState === 'visible' && enabled && activePhase) {
-        void (async () => {
-          const lock = await requestWakeLock()
-          handleRef.current = lock
-        })()
-      }
+      if (document.visibilityState !== 'visible' || !enabledRef.current) return
+      void requestWakeLock().then((lock) => {
+        handleRef.current = lock
+      })
     }
     document.addEventListener('visibilitychange', onVisibility)
 
     return () => {
-      cancelled = true
+      cancelledRef.current = true
       document.removeEventListener('visibilitychange', onVisibility)
       void handleRef.current?.release()
       handleRef.current = null

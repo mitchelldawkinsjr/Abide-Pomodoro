@@ -111,7 +111,10 @@ export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
   )
 
   const persistRef = useRef(persist)
-  persistRef.current = persist
+
+  useEffect(() => {
+    persistRef.current = persist
+  }, [persist])
 
   const dispatch = useCallback(
     (action: TimerAction) => {

@@ -60,25 +60,29 @@ export function useBreakTimer(
     const leftBreak = !isBreakPhase(timer.phase) && isBreakPhase(prev)
 
     if (leftBreak || timer.phase === 'idle' || timer.phase === 'focus' || timer.phase === 'ready') {
-      resetBreathing()
+      queueMicrotask(() => { setBreathing(createInitialBreathing()); })
       return
     }
 
     if (enteredBreak && options.breathingEnabled) {
       const now = Date.now()
-      setBreathing(startBreathing(now, config))
+      queueMicrotask(() => { setBreathing(startBreathing(now, config)); })
       return
     }
 
     if (timer.phase === 'paused' && timer.pausedFromPhase && isBreakPhase(timer.pausedFromPhase)) {
-      setBreathing((s) => pauseBreathing(s, nowMs))
+      queueMicrotask(() => {
+        setBreathing((current) => pauseBreathing(current, nowMs))
+      })
       return
     }
 
     if (prev === 'paused' && isBreakPhase(timer.phase)) {
-      setBreathing((s) => resumeBreathing(s, nowMs))
+      queueMicrotask(() => {
+        setBreathing((current) => resumeBreathing(current, nowMs))
+      })
     }
-  }, [timer.phase, timer.pausedFromPhase, options.breathingEnabled, config, nowMs, resetBreathing])
+  }, [timer.phase, timer.pausedFromPhase, options.breathingEnabled, config, nowMs])
 
   useEffect(() => {
     if (!breathing.isActive || !isBreakPhase(timer.phase)) return
