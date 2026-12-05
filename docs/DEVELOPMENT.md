@@ -36,7 +36,7 @@ Do not redefine types in `contracts.ts` from feature branches. Implement behavio
 - **M1:** timer state machine, tasks, persistence of active sessions (uses `TimerSessionState`, `TaskState`).
 - **M2:** Scripture bundle, breathing UI, artwork reveal (uses `ScripturePassage`, `BreathingRuntimeState`, `ArtworkProgressState`).
 - **M3:** settings UI, PWA, integration, wake lock, audio.
-- **M4:** release validation and deployment.
+- **M4:** release validation and deployment — see `docs/INSTALLATION.md`, `docs/PRIVACY.md`, `docs/V1_RELEASE_CHECKLIST.md`, `e2e/v1-validation.spec.ts`.
 
 ## Environment
 
