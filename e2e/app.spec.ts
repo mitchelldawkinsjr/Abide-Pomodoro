@@ -6,6 +6,7 @@ test.describe('Abide M0 shell', () => {
     await expect(page.getByRole('link', { name: /Abide/i })).toBeVisible()
     await expect(page.getByText('Focus with purpose. Rest in His presence.')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Your Pomodoro journey' })).toBeVisible()
+    await page.getByTestId('toggle-settings').click()
     await expect(page.getByLabel('Focus (min)')).toHaveValue('25')
     await expect(page.getByLabel('Short break')).toHaveValue('5')
   })

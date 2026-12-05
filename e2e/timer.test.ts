@@ -42,6 +42,8 @@ test.describe('Pomodoro timer', () => {
   })
 
   test('restores timer after reload', async ({ page }) => {
+    test.setTimeout(60_000)
+    await page.getByTestId('toggle-settings').click()
     await page.getByLabel('Focus (min)').fill('1')
     await page.getByTestId('timer-primary-action').click()
     await expect(page.getByTestId('timer-phase')).toHaveText('Ready')

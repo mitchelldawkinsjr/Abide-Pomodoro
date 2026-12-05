@@ -14,6 +14,7 @@ type TimerProps = Pick<
 > & {
   showTaskReminder?: boolean
   onDismissReminder?: () => void
+  variant?: 'card' | 'immersive'
 }
 
 function sessionIndicators(completed: number, total: number): boolean[] {
@@ -28,6 +29,7 @@ export function Timer({
   dispatch,
   showTaskReminder,
   onDismissReminder,
+  variant = 'card',
 }: TimerProps) {
   const phase = timer.phase
   const activeTask = getActiveTask(tasks)
@@ -58,9 +60,16 @@ export function Timer({
 
   const primary = primaryAction()
 
+  const immersive = variant === 'immersive'
+
   return (
     <section
-      className="w-full max-w-lg rounded-[var(--radius-abide)] border border-abide-sage/25 bg-white/70 p-8 shadow-[var(--shadow-abide-soft)] backdrop-blur-sm"
+      className={[
+        'w-full max-w-lg backdrop-blur-sm',
+        immersive
+          ? 'max-w-3xl border-0 bg-transparent p-2 shadow-none'
+          : 'rounded-[var(--radius-abide)] border border-abide-sage/25 bg-white/70 p-8 shadow-[var(--shadow-abide-soft)]',
+      ].join(' ')}
       aria-labelledby="timer-heading"
     >
       <h2 id="timer-heading" className="sr-only">
@@ -68,14 +77,22 @@ export function Timer({
       </h2>
 
       <p
-        className="text-xs font-medium uppercase tracking-[0.2em] text-abide-gold"
+        className={[
+          'text-xs font-medium uppercase tracking-[0.2em]',
+          immersive ? 'text-abide-gold/90' : 'text-abide-gold',
+        ].join(' ')}
         data-testid="timer-phase"
       >
         {phaseLabel(phase)}
       </p>
 
       <p
-        className="mt-4 font-[family-name:var(--font-abide-serif)] text-6xl font-semibold tabular-nums text-abide-forest"
+        className={[
+          'mt-4 font-[family-name:var(--font-abide-serif)] font-semibold tabular-nums',
+          immersive
+            ? 'text-7xl text-abide-cream sm:text-8xl md:text-9xl landscape:text-7xl'
+            : 'text-6xl text-abide-forest',
+        ].join(' ')}
         role="timer"
         aria-live="polite"
         aria-atomic="true"

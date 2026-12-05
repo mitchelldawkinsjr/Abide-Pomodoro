@@ -98,8 +98,20 @@ function M2Preferences({
   settings: SettingsState
   onChange: (s: SettingsState) => void
 }) {
+  const wakeSupported =
+    typeof navigator !== 'undefined' && 'wakeLock' in navigator
+
   return (
     <div className="mt-4 space-y-3 border-t border-abide-sage/15 pt-4">
+      <label className="flex items-center gap-2 text-sm text-abide-moss">
+        <input
+          type="checkbox"
+          checked={settings.soundEnabled}
+          onChange={(e) => { onChange({ ...settings, soundEnabled: e.target.checked }); }}
+          data-testid="sound-enabled"
+        />
+        Transition chimes
+      </label>
       <label className="flex items-center gap-2 text-sm text-abide-moss">
         <input
           type="checkbox"
@@ -109,6 +121,17 @@ function M2Preferences({
         />
         Guided box breathing on breaks
       </label>
+      {wakeSupported && (
+        <label className="flex items-center gap-2 text-sm text-abide-moss">
+          <input
+            type="checkbox"
+            checked={settings.wakeLockEnabled}
+            onChange={(e) => { onChange({ ...settings, wakeLockEnabled: e.target.checked }); }}
+            data-testid="wake-lock-enabled"
+          />
+          Keep screen awake during sessions
+        </label>
+      )}
       <label className="flex flex-col gap-1 text-sm text-abide-moss">
         Artwork
         <select

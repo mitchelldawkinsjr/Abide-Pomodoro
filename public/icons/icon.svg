@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Abide">
+  <rect width="512" height="512" rx="96" fill="#2d4a3e"/>
+  <circle cx="256" cy="200" r="72" fill="#c4a574"/>
+  <path d="M128 380 Q256 300 384 380" stroke="#e8efe9" stroke-width="28" fill="none" stroke-linecap="round"/>
+</svg>
