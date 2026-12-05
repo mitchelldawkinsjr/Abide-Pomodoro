@@ -19,7 +19,11 @@ import {
   reduceTimer,
 } from '@/lib/pomodoroState'
 import { applyCompletionEvents } from '@/lib/sessionTracker'
-import { createLocalStorageAdapter, type StorageAdapter } from '@/lib/storage'
+import {
+  STORAGE_KEY,
+  createLocalStorageAdapter,
+  type StorageAdapter,
+} from '@/lib/storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type PomodoroStore = PersistedAppState
@@ -30,10 +34,7 @@ function resolvePersist(prev: PomodoroStore, next: PersistUpdater): PomodoroStor
   return typeof next === 'function' ? next(prev) : next
 }
 
-function loadInitialState(adapter: StorageAdapter): PomodoroStore {
-  const result = adapter.read()
-  const base = result.ok ? result.data : result.recovered
-  const now = Date.now()
+function reconcileStoreState(base: PomodoroStore, now: number): PomodoroStore {
   const { timer, completions } = reconcileTimerAfterLoad(
     base.timer,
     now,
@@ -52,7 +53,13 @@ function loadInitialState(adapter: StorageAdapter): PomodoroStore {
       )
     }
   }
-  const state: PomodoroStore = { ...base, timer, tasks, artwork }
+  return { ...base, timer, tasks, artwork }
+}
+
+function loadInitialState(adapter: StorageAdapter): PomodoroStore {
+  const result = adapter.read()
+  const base = result.ok ? result.data : result.recovered
+  const state = reconcileStoreState(base, Date.now())
   adapter.write(state)
   return state
 }
@@ -134,6 +141,37 @@ export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
     },
     [persist],
   )
+
+  useEffect(() => {
+    const reconcileFromExternal = () => {
+      const result = adapter.read()
+      if (!result.ok && result.error === 'missing') return
+      const base = result.ok ? result.data : result.recovered
+      const reconciled = reconcileStoreState(base, Date.now())
+      persist((prev) => {
+        if (JSON.stringify(prev) === JSON.stringify(reconciled)) return prev
+        return reconciled
+      })
+    }
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return
+      reconcileFromExternal()
+    }
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        reconcileFromExternal()
+      }
+    }
+
+    window.addEventListener('storage', onStorage)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [adapter, persist])
 
   useEffect(() => {
     const id = window.setInterval(() => {

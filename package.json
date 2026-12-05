@@ -2,7 +2,7 @@
   "name": "abide-pomodoro",
   "private": true,
   "type": "module",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "agent:compose": "node scripts/compose-context.mjs",
     "agent:compose:check": "node scripts/compose-context.mjs --check"
   },
