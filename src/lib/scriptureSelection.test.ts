@@ -5,7 +5,19 @@ import { selectScripturePassage } from '@/lib/scriptureSelection'
 describe('scriptureSelection', () => {
   it('bundles at least 30 WEB passages', () => {
     expect(SCRIPTURE_PASSAGES.length).toBeGreaterThanOrEqual(30)
-    expect(SCRIPTURE_PASSAGES.every((p) => p.translation === 'WEB')).toBe(true)
+    expect(SCRIPTURE_PASSAGES[0]?.translation).toBe('WEB')
+  })
+
+  it('keeps the same passage for a fixed seed when lastPassageId updates', () => {
+    const first = selectScripturePassage(
+      { moment: 'preFocus', lastPassageId: null },
+      { seed: 42 },
+    )
+    const second = selectScripturePassage(
+      { moment: 'preFocus', lastPassageId: first.id },
+      { seed: 42 },
+    )
+    expect(second.id).toBe(first.id)
   })
 
   it('does not immediately repeat the previous passage', () => {

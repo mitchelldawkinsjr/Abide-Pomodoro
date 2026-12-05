@@ -12,11 +12,23 @@ import { useFullscreenMode } from '@/hooks/useFullscreenMode'
 import { primeAudioFromGesture, usePhaseChimes } from '@/hooks/usePhaseChimes'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { usePomodoroTimer } from '@/hooks/usePomodoroTimer'
-import type { ScripturePassage, SettingsState, TimerAction } from '@/lib/contracts'
+import type { SettingsState, TimerAction } from '@/lib/contracts'
 import { getRemainingMs } from '@/lib/pomodoroState'
 import { hashString, scriptureForTimerPhase } from '@/lib/scriptureSelection'
 import { getActiveTask } from '@/lib/taskManager'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useSyncExternalStore, useState } from 'react'
+
+function subscribeReducedMotion(onStoreChange: () => void) {
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+  mq.addEventListener('change', onStoreChange)
+  return () => {
+    mq.removeEventListener('change', onStoreChange)
+  }
+}
+
+function getReducedMotionSnapshot() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
 
 export function FocusExperience() {
   const {
@@ -42,9 +54,12 @@ export function FocusExperience() {
 
   const [reminderDismissed, setReminderDismissed] = useState(false)
   const [nowMs, setNowMs] = useState(() => Date.now())
-  const [displayedPassage, setDisplayedPassage] = useState<ScripturePassage | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [reducedMotion, setReducedMotion] = useState(false)
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false,
+  )
 
   useWakeLock(settings.wakeLockEnabled, timer.phase)
   usePhaseChimes(settings.soundEnabled, timer.phase)
@@ -65,14 +80,6 @@ export function FocusExperience() {
   )
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReducedMotion(mq.matches)
-    const onChange = () => { setReducedMotion(mq.matches); }
-    mq.addEventListener('change', onChange)
-    return () => { mq.removeEventListener('change', onChange); }
-  }, [])
-
-  useEffect(() => {
     const id = window.setInterval(() => { setNowMs(Date.now()); }, 250)
     return () => { window.clearInterval(id); }
   }, [])
@@ -84,25 +91,19 @@ export function FocusExperience() {
     !reminderDismissed
 
   const scriptureKey = `${timer.phase}:${timer.sessionId}:${String(timer.completedFocusInJourney)}`
-
-  useEffect(() => {
+  const displayedPassage = useMemo(() => {
     const result = scriptureForTimerPhase(
       timer.phase,
       scripture.lastPassageId,
       hashString(scriptureKey),
     )
-    if (!result) {
-      setDisplayedPassage(null)
-      return
-    }
-    setDisplayedPassage(result.passage)
-    const passageId = result.passage.id
-    const handle = window.setTimeout(() => {
-      updateScripture(passageId)
-    }, 0)
-    return () => { window.clearTimeout(handle); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- scriptureKey gates rotation
-  }, [scriptureKey, updateScripture, timer.phase])
+    return result?.passage ?? null
+  }, [scriptureKey, timer.phase, scripture.lastPassageId])
+
+  useEffect(() => {
+    if (!displayedPassage) return
+    updateScripture(displayedPassage.id)
+  }, [scriptureKey, displayedPassage, updateScripture])
 
   const { breathing, onBreak, skipBreathing } = useBreakTimer(timer, nowMs, {
     breathingEnabled: settings.breathingEnabled,

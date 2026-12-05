@@ -1,7 +1,7 @@
 /** Fullscreen API helpers with viewport-filling fallback when unsupported. */
 
 export function isFullscreenSupported(): boolean {
-  return typeof document !== 'undefined' && document.fullscreenEnabled === true
+  return typeof document !== 'undefined' && document.fullscreenEnabled
 }
 
 export function isFullscreenActive(): boolean {

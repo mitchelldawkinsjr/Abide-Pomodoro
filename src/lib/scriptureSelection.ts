@@ -18,6 +18,13 @@ export function passagesForThemes(themes: readonly ScriptureTheme[]): ScriptureP
   return SCRIPTURE_PASSAGES.filter((p) => set.has(p.theme))
 }
 
+function passageAtIndex(pool: ScripturePassage[], index: number): ScripturePassage {
+  if (pool.length === 0) {
+    throw new Error('Scripture pool is empty')
+  }
+  return pool[index % pool.length]
+}
+
 /** Deterministic shuffle seed from context for stable tests when seed is passed. */
 export function hashString(s: string): number {
   let h = 0
@@ -32,13 +39,18 @@ export function selectScripturePassage(
   options?: { seed?: number },
 ): ScripturePassage {
   const pool = passagesForThemes(THEME_FOR_MOMENT[context.moment])
-  const candidates = pool.filter((p) => p.id !== context.lastPassageId)
-  const list = candidates.length > 0 ? candidates : pool
   const seed =
     options?.seed ??
     hashString(`${context.moment}:${context.lastPassageId ?? 'none'}:${String(Date.now())}`)
-  const index = seed % list.length
-  return list[index]!
+
+  // Timer-bound seeds must stay stable for a phase key even after lastPassageId updates.
+  if (options?.seed !== undefined) {
+    return passageAtIndex(pool, seed)
+  }
+
+  const candidates = pool.filter((p) => p.id !== context.lastPassageId)
+  const list = candidates.length > 0 ? candidates : pool
+  return passageAtIndex(list, seed)
 }
 
 export function scriptureForTimerPhase(

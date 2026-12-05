@@ -10,17 +10,19 @@ export function ScriptureDisplay({ passage, className = '' }: ScriptureDisplayPr
   return (
     <blockquote
       className={[
-        'w-full max-w-lg rounded-[var(--radius-abide)] border border-abide-sage/20 bg-white/60 p-6 text-center shadow-[var(--shadow-abide-soft)]',
+        'flex w-full max-w-lg min-h-[11rem] flex-col justify-center rounded-[var(--radius-abide)] border border-abide-sage/20 bg-white/60 p-6 text-center shadow-[var(--shadow-abide-soft)] sm:min-h-[10rem]',
         className,
       ].join(' ')}
       cite={passage.reference}
       data-testid="scripture-display"
     >
-      <p className="font-[family-name:var(--font-abide-serif)] text-lg leading-relaxed text-abide-forest">
+      <p className="text-balance font-[family-name:var(--font-abide-serif)] text-lg leading-relaxed text-abide-forest">
         &ldquo;{passage.text}&rdquo;
       </p>
       <footer className="mt-4 text-sm text-abide-moss">
-        <cite className="font-medium not-italic text-abide-forest">{passage.reference}</cite>
+        <cite className="font-[family-name:var(--font-abide-serif)] font-medium not-italic text-abide-forest">
+          {passage.reference}
+        </cite>
         <span className="mx-2" aria-hidden>
           ·
         </span>

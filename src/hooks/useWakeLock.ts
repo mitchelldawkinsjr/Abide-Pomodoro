@@ -21,28 +21,29 @@ export function useWakeLock(
       return
     }
 
-    let cancelled = false
+    const cancelledRef = { current: false }
     void (async () => {
       const lock = await requestWakeLock()
-      if (cancelled) {
-        await lock?.release()
+      if (cancelledRef.current) {
+        if (lock) {
+          await lock.release()
+        }
         return
       }
       handleRef.current = lock
     })()
 
     const onVisibility = () => {
-      if (document.visibilityState === 'visible' && enabled && activePhase) {
-        void (async () => {
-          const lock = await requestWakeLock()
-          handleRef.current = lock
-        })()
-      }
+      if (document.visibilityState !== 'visible') return
+      void (async () => {
+        const lock = await requestWakeLock()
+        handleRef.current = lock
+      })()
     }
     document.addEventListener('visibilitychange', onVisibility)
 
     return () => {
-      cancelled = true
+      cancelledRef.current = true
       document.removeEventListener('visibilitychange', onVisibility)
       void handleRef.current?.release()
       handleRef.current = null
