@@ -2,8 +2,17 @@ import {
   type PersistedAppState,
   type SettingsState,
   type TimerAction,
+  type TimerCompletionEvent,
+  type TimerPhase,
   type TimerSessionState,
 } from '@/lib/contracts'
+import {
+  applyArtworkOnCompletion,
+  discardUnearnedProgress,
+  resetAfterFullReveal,
+  syncArtworkId,
+} from '@/lib/artworkProgress'
+import { getArtworkById } from '@/data/artworkCatalog'
 import {
   getRemainingMs,
   reconcileTimerAfterLoad,
@@ -14,6 +23,12 @@ import { createLocalStorageAdapter, type StorageAdapter } from '@/lib/storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type PomodoroStore = PersistedAppState
+
+type PersistUpdater = PomodoroStore | ((prev: PomodoroStore) => PomodoroStore)
+
+function resolvePersist(prev: PomodoroStore, next: PersistUpdater): PomodoroStore {
+  return typeof next === 'function' ? next(prev) : next
+}
 
 function loadInitialState(adapter: StorageAdapter): PomodoroStore {
   const result = adapter.read()
@@ -26,12 +41,50 @@ function loadInitialState(adapter: StorageAdapter): PomodoroStore {
     base.tasks.activeTaskId,
   )
   let tasks = base.tasks
+  let artwork = base.artwork
   if (completions.length > 0) {
     tasks = applyCompletionEvents(tasks, completions)
+    for (const event of completions) {
+      artwork = applyArtworkOnCompletion(
+        artwork,
+        event.kind,
+        getArtworkById(artwork.artworkId),
+      )
+    }
   }
-  const state: PomodoroStore = { ...base, timer, tasks }
+  const state: PomodoroStore = { ...base, timer, tasks, artwork }
   adapter.write(state)
   return state
+}
+
+function applyArtworkForTransition(
+  artwork: PersistedAppState['artwork'],
+  settings: SettingsState,
+  action: TimerAction,
+  completions: TimerCompletionEvent[],
+): PersistedAppState['artwork'] {
+  let next = syncArtworkId(artwork, settings.selectedArtworkId)
+  const asset = getArtworkById(next.artworkId)
+  for (const event of completions) {
+    next = applyArtworkOnCompletion(next, event.kind, asset)
+  }
+  if (action === 'skip' || action === 'reset') {
+    next = discardUnearnedProgress(next)
+  }
+  return next
+}
+
+function maybeResetArtworkForNewJourney(
+  artwork: PersistedAppState['artwork'],
+  action: TimerAction,
+  timer: TimerSessionState,
+  prevPhase: TimerPhase,
+): PersistedAppState['artwork'] {
+  if (action !== 'start' || prevPhase !== 'ready' || timer.phase !== 'focus') {
+    return artwork
+  }
+  const asset = getArtworkById(artwork.artworkId)
+  return resetAfterFullReveal(artwork, asset)
 }
 
 export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
@@ -39,36 +92,45 @@ export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
   const [nowMs, setNowMs] = useState(() => Date.now())
   const stateRef = useRef(state)
 
-  useEffect(() => {
-    stateRef.current = state
-  }, [state])
-
   const persist = useCallback(
-    (next: PomodoroStore) => {
-      stateRef.current = next
-      setState(next)
+    (next: PersistUpdater) => {
+      const resolved = resolvePersist(stateRef.current, next)
+      stateRef.current = resolved
+      setState(resolved)
       setNowMs(Date.now())
-      adapter.write(next)
+      adapter.write(resolved)
     },
     [adapter],
   )
 
+  const persistRef = useRef(persist)
+  persistRef.current = persist
+
   const dispatch = useCallback(
     (action: TimerAction) => {
-      const current = stateRef.current
-      const now = Date.now()
-      const { timer, completions } = reduceTimer(
-        current.timer,
-        action,
-        now,
-        current.settings.durations,
-        current.tasks.activeTaskId,
-      )
-      const tasks =
-        completions.length > 0
-          ? applyCompletionEvents(current.tasks, completions)
-          : current.tasks
-      persist({ ...current, timer, tasks })
+      persist((current) => {
+        const prevPhase = current.timer.phase
+        const now = Date.now()
+        const { timer, completions } = reduceTimer(
+          current.timer,
+          action,
+          now,
+          current.settings.durations,
+          current.tasks.activeTaskId,
+        )
+        const tasks =
+          completions.length > 0
+            ? applyCompletionEvents(current.tasks, completions)
+            : current.tasks
+        let artwork = applyArtworkForTransition(
+          current.artwork,
+          current.settings,
+          action,
+          completions,
+        )
+        artwork = maybeResetArtworkForNewJourney(artwork, action, timer, prevPhase)
+        return { ...current, timer, tasks, artwork }
+      })
     },
     [persist],
   )
@@ -78,47 +140,73 @@ export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
       const current = stateRef.current
       const phase = current.timer.phase
       const now = Date.now()
-      if (phase !== 'focus' && phase !== 'shortBreak' && phase !== 'longBreak') {
-        setNowMs(now)
-        return
-      }
-      const { timer, completions } = reduceTimer(
-        current.timer,
-        'tick',
-        now,
-        current.settings.durations,
-        current.tasks.activeTaskId,
-      )
       setNowMs(now)
-      if (timer === current.timer && completions.length === 0) {
+      if (phase !== 'focus' && phase !== 'shortBreak' && phase !== 'longBreak') {
         return
       }
-      const tasks =
-        completions.length > 0
-          ? applyCompletionEvents(current.tasks, completions)
-          : current.tasks
-      persist({ ...current, timer, tasks })
+      persistRef.current((prev) => {
+        const { timer, completions } = reduceTimer(
+          prev.timer,
+          'tick',
+          now,
+          prev.settings.durations,
+          prev.tasks.activeTaskId,
+        )
+        const tasks =
+          completions.length > 0
+            ? applyCompletionEvents(prev.tasks, completions)
+            : prev.tasks
+        const artwork = applyArtworkForTransition(
+          prev.artwork,
+          prev.settings,
+          'tick',
+          completions,
+        )
+        if (
+          timer === prev.timer &&
+          completions.length === 0 &&
+          tasks === prev.tasks &&
+          artwork === prev.artwork
+        ) {
+          return prev
+        }
+        return { ...prev, timer, tasks, artwork }
+      })
     }, 250)
     return () => { window.clearInterval(id); }
-  }, [persist])
+  }, [])
 
   const updateTasks = useCallback(
     (tasks: PomodoroStore['tasks']) => {
-      persist({ ...stateRef.current, tasks })
+      persist((prev) => ({ ...prev, tasks }))
     },
     [persist],
   )
 
   const updateSettings = useCallback(
     (settings: SettingsState) => {
-      persist({ ...stateRef.current, settings })
+      persist((prev) => ({
+        ...prev,
+        settings,
+        artwork: syncArtworkId(prev.artwork, settings.selectedArtworkId),
+      }))
+    },
+    [persist],
+  )
+
+  const updateScripture = useCallback(
+    (lastPassageId: string | null) => {
+      persist((prev) => {
+        if (prev.scripture.lastPassageId === lastPassageId) return prev
+        return { ...prev, scripture: { lastPassageId } }
+      })
     },
     [persist],
   )
 
   const updateTimer = useCallback(
     (timer: TimerSessionState) => {
-      persist({ ...stateRef.current, timer })
+      persist((prev) => ({ ...prev, timer }))
     },
     [persist],
   )
@@ -130,10 +218,13 @@ export function usePomodoroTimer(adapter = createLocalStorageAdapter()) {
     timer: state.timer,
     tasks: state.tasks,
     settings: state.settings,
+    scripture: state.scripture,
+    artwork: state.artwork,
     remainingMs,
     dispatch,
     updateTasks,
     updateSettings,
+    updateScripture,
     updateTimer,
   }
 }

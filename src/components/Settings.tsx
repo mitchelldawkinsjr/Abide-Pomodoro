@@ -1,3 +1,4 @@
+import { ARTWORK_CATALOG } from '@/data/artworkCatalog'
 import type { SettingsState, TimerDurations } from '@/lib/contracts'
 import { DEFAULT_DURATIONS } from '@/lib/contracts'
 
@@ -62,6 +63,7 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
           Reset defaults
         </button>
       </div>
+      <M2Preferences settings={settings} onChange={onChange} />
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <DurationField
           label="Focus (min)"
@@ -86,5 +88,42 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
         />
       </div>
     </section>
+  )
+}
+
+function M2Preferences({
+  settings,
+  onChange,
+}: {
+  settings: SettingsState
+  onChange: (s: SettingsState) => void
+}) {
+  return (
+    <div className="mt-4 space-y-3 border-t border-abide-sage/15 pt-4">
+      <label className="flex items-center gap-2 text-sm text-abide-moss">
+        <input
+          type="checkbox"
+          checked={settings.breathingEnabled}
+          onChange={(e) => { onChange({ ...settings, breathingEnabled: e.target.checked }); }}
+          data-testid="breathing-enabled"
+        />
+        Guided box breathing on breaks
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-abide-moss">
+        Artwork
+        <select
+          value={settings.selectedArtworkId}
+          onChange={(e) => { onChange({ ...settings, selectedArtworkId: e.target.value }); }}
+          className="rounded-lg border border-abide-sage/30 bg-abide-cream/50 px-3 py-2 text-abide-forest"
+          data-testid="artwork-select"
+        >
+          {ARTWORK_CATALOG.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.title}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
   )
 }
