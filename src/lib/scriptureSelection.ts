@@ -32,11 +32,17 @@ export function selectScripturePassage(
   options?: { seed?: number },
 ): ScripturePassage {
   const pool = passagesForThemes(THEME_FOR_MOMENT[context.moment])
-  const candidates = pool.filter((p) => p.id !== context.lastPassageId)
-  const list = candidates.length > 0 ? candidates : pool
   const seed =
     options?.seed ??
     hashString(`${context.moment}:${context.lastPassageId ?? 'none'}:${String(Date.now())}`)
+
+  // Timer-bound seeds must stay stable for a phase key even after lastPassageId updates.
+  if (options?.seed !== undefined) {
+    return pool[seed % pool.length]!
+  }
+
+  const candidates = pool.filter((p) => p.id !== context.lastPassageId)
+  const list = candidates.length > 0 ? candidates : pool
   const index = seed % list.length
   return list[index]!
 }

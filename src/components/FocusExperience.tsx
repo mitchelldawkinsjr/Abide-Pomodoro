@@ -16,7 +16,7 @@ import type { ScripturePassage, SettingsState, TimerAction } from '@/lib/contrac
 import { getRemainingMs } from '@/lib/pomodoroState'
 import { hashString, scriptureForTimerPhase } from '@/lib/scriptureSelection'
 import { getActiveTask } from '@/lib/taskManager'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export function FocusExperience() {
   const {
@@ -84,8 +84,14 @@ export function FocusExperience() {
     !reminderDismissed
 
   const scriptureKey = `${timer.phase}:${timer.sessionId}:${String(timer.completedFocusInJourney)}`
+  const resolvedScriptureKeyRef = useRef<string | null>(null)
 
   useEffect(() => {
+    if (resolvedScriptureKeyRef.current === scriptureKey) {
+      return
+    }
+    resolvedScriptureKeyRef.current = scriptureKey
+
     const result = scriptureForTimerPhase(
       timer.phase,
       scripture.lastPassageId,
@@ -96,11 +102,7 @@ export function FocusExperience() {
       return
     }
     setDisplayedPassage(result.passage)
-    const passageId = result.passage.id
-    const handle = window.setTimeout(() => {
-      updateScripture(passageId)
-    }, 0)
-    return () => { window.clearTimeout(handle); }
+    updateScripture(result.passage.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scriptureKey gates rotation
   }, [scriptureKey, updateScripture, timer.phase])
 
