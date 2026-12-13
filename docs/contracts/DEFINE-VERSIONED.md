@@ -79,10 +79,10 @@ Persisted user preferences. Defaults match the product spec (25/5/15 minutes,
 |-------|------|----------|-------------|
 | `schemaVersion` | integer | yes | `const 1` |
 | `durations` | object | yes | see below |
-| `durations.focusMinutes` | integer | yes | 1–120 |
-| `durations.shortBreakMinutes` | integer | yes | 1–120 |
-| `durations.longBreakMinutes` | integer | yes | 1–120 |
-| `durations.focusSessionsPerJourney` | integer | yes | 1–120 |
+| `durations.focusMinutes` | integer | yes | ≥ 1 |
+| `durations.shortBreakMinutes` | integer | yes | ≥ 1 |
+| `durations.longBreakMinutes` | integer | yes | ≥ 1 |
+| `durations.focusSessionsPerJourney` | integer | yes | ≥ 1 |
 | `soundEnabled` | boolean | yes | — |
 | `breathingEnabled` | boolean | yes | gates the breathing preference below |
 | `selectedArtworkId` | string | yes | lowercase slug; must exist in the artwork manifest |
@@ -98,12 +98,12 @@ persistence/feature stream owns that transition.
 |-------|------|----------|-------------|
 | `schemaVersion` | integer | yes | `const 1` |
 | `tasks[].id` | string | yes | `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`, unique |
-| `tasks[].title` | string | yes | 1–200 chars, not whitespace-only |
-| `tasks[].estimatedFocusSessions` | integer \| null | yes | 1–120 when set |
-| `tasks[].completedFocusSessions` | integer | yes | 0–10000 |
+| `tasks[].title` | string | yes | any string (may be blank) |
+| `tasks[].estimatedFocusSessions` | integer \| null | yes | ≥ 1 when set |
+| `tasks[].completedFocusSessions` | integer | yes | ≥ 0 |
 | `tasks[].isDone` | boolean | yes | — |
 | `tasks[].createdAt` | integer | yes | epoch ms, ≥ 0 |
-| `tasks[].updatedAt` | integer | yes | epoch ms, ≥ `createdAt` |
+| `tasks[].updatedAt` | integer | yes | epoch ms, ≥ 0 |
 | `activeTaskId` | string \| null | yes | must reference an id in `tasks` |
 
 Cross-field rule: `activeTaskId` must resolve to an entry in the same document.
@@ -117,15 +117,18 @@ task credit and artwork segments; skipped/reset records exist for history.
 | Field | Type | Required | Constraints |
 |-------|------|----------|-------------|
 | `schemaVersion` | integer | yes | `const 1` |
-| `sessions[].id` | string | yes | `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`, unique |
+| `sessions[].id` | string | yes | timer session id, `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`; `(id, kind)` unique |
 | `sessions[].kind` | enum | yes | `focus`, `shortBreak`, `longBreak` |
 | `sessions[].outcome` | enum | yes | `completed`, `skipped`, `reset` |
 | `sessions[].startedAt` | integer | yes | epoch ms, ≥ 0 |
 | `sessions[].endedAt` | integer | yes | epoch ms, ≥ `startedAt` |
-| `sessions[].plannedSeconds` | integer | yes | 1–86400 |
-| `sessions[].elapsedSeconds` | integer | yes | 0–86400 and ≤ `plannedSeconds` |
+| `sessions[].plannedSeconds` | integer | yes | ≥ 1 |
+| `sessions[].elapsedSeconds` | integer | yes | ≥ 0 and ≤ `plannedSeconds` |
 | `sessions[].taskId` | string \| null | yes | task id when focus was linked |
 | `sessions[].artworkId` | string \| null | yes | artwork slug when a segment was applied |
+
+A focus interval and the break after it share one timer session `id`, so a
+record is identified by `(id, kind)`. Repeating a pair is `duplicate_id`.
 
 Cross-field rules: `endedAt >= startedAt` and `elapsedSeconds <=
 plannedSeconds`. JSON Schema cannot express these, so the runtime parser
@@ -214,7 +217,7 @@ Issue codes (stable, safe to switch on):
 | `invalid_type` | Wrong JSON type (including non-integer numbers) |
 | `invalid_value` | Value fails enum, pattern, or non-blank rules |
 | `out_of_range` | Number or length outside documented bounds, or a cross-field bound failed |
-| `duplicate_id` | Duplicate id within a collection |
+| `duplicate_id` | Duplicate id within a collection (`(id, kind)` for sessions) |
 | `unresolved_reference` | `activeTaskId` does not resolve |
 | `unsupported_schema_version` | Version is missing a migration path in this build |
 
@@ -249,6 +252,10 @@ state. Mapping is one-to-one and lossless at the field level:
 | `BreathingConfig` | `breathingPreferences` |
 | `ArtworkAsset[]` | `artworkManifest.artworks` (add `sourcePath`, `credit`) |
 | `ArtworkProgressState` | `artworkJourneyProgress` |
+
+Task titles, estimates, counts and durations have no upper bound because the
+current app enforces none, so conversion never clamps, truncates or drops them.
+Adding a limit later tightens a bound and needs a version bump.
 
 The persistence stream converts a legacy `PersistedAppState` (which is itself
 `version: 1`) into these documents, then validates the result with the parsers

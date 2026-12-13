@@ -34,23 +34,19 @@
       "properties": {
         "focusMinutes": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 120
+          "minimum": 1
         },
         "shortBreakMinutes": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 120
+          "minimum": 1
         },
         "longBreakMinutes": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 120
+          "minimum": 1
         },
         "focusSessionsPerJourney": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 120
+          "minimum": 1
         }
       }
     },

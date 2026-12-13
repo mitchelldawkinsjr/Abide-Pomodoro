@@ -104,6 +104,14 @@
     },
     {
       "contract": "completedSessions",
+      "file": "invalid/completed-sessions-duplicate-record.json",
+      "valid": false,
+      "schemaValid": true,
+      "code": "duplicate_id",
+      "note": "Same (id, kind) twice. A focus and its break share an id; one record may not repeat."
+    },
+    {
+      "contract": "completedSessions",
       "file": "invalid/completed-sessions-bad-outcome.json",
       "valid": false,
       "code": "invalid_value",

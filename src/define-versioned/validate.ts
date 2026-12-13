@@ -455,22 +455,19 @@ function readEnumField<T extends string>(
   return value as T
 }
 
-function duplicateIds(
-  values: readonly { id: string }[],
+function duplicateIds<T extends { id: string }>(
+  values: readonly T[],
   path: string,
   issues: ValidationIssue[],
+  keyOf: (value: T) => string = (value) => value.id,
 ): void {
   const seen = new Set<string>()
   for (const value of values) {
-    if (seen.has(value.id)) {
-      addIssue(
-        issues,
-        path,
-        'duplicate_id',
-        `id "${value.id}" appears more than once`,
-      )
+    const key = keyOf(value)
+    if (seen.has(key)) {
+      addIssue(issues, path, 'duplicate_id', `id "${key}" appears more than once`)
     }
-    seen.add(value.id)
+    seen.add(key)
   }
 }
 
@@ -502,28 +499,27 @@ function parseDurations(
   const focusMinutes = readNumberField(input, 'focusMinutes', fieldPath(path, 'focusMinutes'), issues, {
     integer: true,
     min: 1,
-    max: 120,
   })
   const shortBreakMinutes = readNumberField(
     input,
     'shortBreakMinutes',
     fieldPath(path, 'shortBreakMinutes'),
     issues,
-    { integer: true, min: 1, max: 120 },
+    { integer: true, min: 1 },
   )
   const longBreakMinutes = readNumberField(
     input,
     'longBreakMinutes',
     fieldPath(path, 'longBreakMinutes'),
     issues,
-    { integer: true, min: 1, max: 120 },
+    { integer: true, min: 1 },
   )
   const focusSessionsPerJourney = readNumberField(
     input,
     'focusSessionsPerJourney',
     fieldPath(path, 'focusSessionsPerJourney'),
     issues,
-    { integer: true, min: 1, max: 120 },
+    { integer: true, min: 1 },
   )
 
   if (
@@ -632,24 +628,21 @@ function parseTaskEntry(
     pattern: ID_PATTERN,
     patternHint: 'letters, digits, "_" or "-" (max 64)',
   })
-  const title = readStringField(input, 'title', fieldPath(path, 'title'), issues, {
-    minLength: 1,
-    maxLength: 200,
-    nonBlank: true,
-  })
+  // Any string: the edit form saves titles of any length, including blank ones.
+  const title = readStringField(input, 'title', fieldPath(path, 'title'), issues)
   const estimatedFocusSessions = readNullableNumberField(
     input,
     'estimatedFocusSessions',
     fieldPath(path, 'estimatedFocusSessions'),
     issues,
-    { integer: true, min: 1, max: 120 },
+    { integer: true, min: 1 },
   )
   const completedFocusSessions = readNumberField(
     input,
     'completedFocusSessions',
     fieldPath(path, 'completedFocusSessions'),
     issues,
-    { integer: true, min: 0, max: 10000 },
+    { integer: true, min: 0 },
   )
   const isDone = readBooleanField(input, 'isDone', fieldPath(path, 'isDone'), issues)
   const createdAt = readNumberField(input, 'createdAt', fieldPath(path, 'createdAt'), issues, {
@@ -660,15 +653,6 @@ function parseTaskEntry(
     integer: true,
     min: 0,
   })
-
-  if (createdAt !== null && updatedAt !== null && updatedAt < createdAt) {
-    addIssue(
-      issues,
-      fieldPath(path, 'updatedAt'),
-      'out_of_range',
-      '"updatedAt" must be >= "createdAt"',
-    )
-  }
 
   if (
     id === null ||
@@ -703,7 +687,7 @@ export function parseTasks(input: unknown): ValidationResult<TasksContract> {
   readVersion(input, 'tasks', issues)
   rejectUnexpectedFields(input, TASKS_FIELDS, '$', issues)
 
-  const taskValues = readArrayField(input, 'tasks', '$.tasks', issues, { maxItems: 500 })
+  const taskValues = readArrayField(input, 'tasks', '$.tasks', issues)
   const tasks: TaskEntry[] = []
   if (taskValues !== null) {
     taskValues.forEach((value, index) => {
@@ -799,14 +783,14 @@ function parseCompletedSession(
     'plannedSeconds',
     fieldPath(path, 'plannedSeconds'),
     issues,
-    { integer: true, min: 1, max: 86400 },
+    { integer: true, min: 1 },
   )
   const elapsedSeconds = readNumberField(
     input,
     'elapsedSeconds',
     fieldPath(path, 'elapsedSeconds'),
     issues,
-    { integer: true, min: 0, max: 86400 },
+    { integer: true, min: 0 },
   )
   const taskId = readNullableStringField(input, 'taskId', fieldPath(path, 'taskId'), issues, {
     maxLength: 64,
@@ -887,7 +871,8 @@ export function parseCompletedSessions(
       const session = parseCompletedSession(value, `$.sessions[${String(index)}]`, issues)
       if (session !== null) sessions.push(session)
     })
-    duplicateIds(sessions, '$.sessions', issues)
+    // A focus interval and the break after it share one timer session id.
+    duplicateIds(sessions, '$.sessions', issues, (s) => `${s.id}:${s.kind}`)
   }
 
   if (issues.length > 0 || sessionValues === null) {

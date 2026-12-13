@@ -36,13 +36,13 @@ export interface VersionedDocument {
 // --- Settings -------------------------------------------------------------
 
 export interface DurationPreferences {
-  /** Length of a focus interval in minutes (1–120). */
+  /** Length of a focus interval in minutes (at least 1). */
   focusMinutes: number
-  /** Length of a short break in minutes (1–120). */
+  /** Length of a short break in minutes (at least 1). */
   shortBreakMinutes: number
-  /** Length of a long break in minutes (1–120). */
+  /** Length of a long break in minutes (at least 1). */
   longBreakMinutes: number
-  /** Focus sessions completed before a long break (1–120). */
+  /** Focus sessions completed before a long break (at least 1). */
   focusSessionsPerJourney: number
 }
 
@@ -61,7 +61,7 @@ export interface SettingsContract extends VersionedDocument {
 export interface TaskEntry {
   /** Stable task id (`task-*` today; any `[A-Za-z0-9_-]` id within 64 chars). */
   id: string
-  /** Trimmed, non-empty display title. */
+  /** Display title; may be blank or long, as the task list allows. */
   title: string
   /** Planned focus sessions, or null when the user did not estimate. */
   estimatedFocusSessions: number | null
@@ -70,7 +70,7 @@ export interface TaskEntry {
   isDone: boolean
   /** Epoch milliseconds. */
   createdAt: number
-  /** Epoch milliseconds; must be >= `createdAt`. */
+  /** Epoch milliseconds; can precede `createdAt` after a clock change. */
   updatedAt: number
 }
 
@@ -90,7 +90,7 @@ export type SessionKind = 'focus' | 'shortBreak' | 'longBreak'
 export type SessionOutcome = 'completed' | 'skipped' | 'reset'
 
 export interface CompletedSession {
-  /** Timer session id; unique within the stored history. */
+  /** Timer session id, shared by a focus and its break; `(id, kind)` is unique. */
   id: string
   kind: SessionKind
   outcome: SessionOutcome
