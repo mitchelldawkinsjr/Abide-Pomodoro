@@ -252,6 +252,75 @@ run('provider resolves and persists both preferences', () => {
   assert(provider.includes('writeMotionPreference'), 'provider must persist motion changes')
 })
 
+/** Splits CSS into top-level statements and blocks (no braces inside strings here). */
+function topLevel(css) {
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const nodes = []
+  let depth = 0
+  let start = 0
+  let open = 0
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index]
+    if (char === '{') {
+      if (depth === 0) open = index
+      depth += 1
+    } else if (char === '}') {
+      depth -= 1
+      if (depth === 0) {
+        const prelude = normalize(source.slice(start, open))
+        nodes.push({ prelude, body: source.slice(open + 1, index) })
+        start = index + 1
+      }
+    } else if (char === ';' && depth === 0) {
+      nodes.push({ prelude: normalize(source.slice(start, index)), body: null })
+      start = index + 1
+    }
+  }
+  return nodes
+}
+
+function layerBody(name) {
+  return topLevel(read('src/establish-responsive/shell.css'))
+    .filter((node) => node.prelude === `@layer ${name}`)
+    .map((node) => node.body)
+    .join('\n')
+}
+
+run('shell.css declares Tailwind layer order and has no unlayered rules', () => {
+  const nodes = topLevel(read('src/establish-responsive/shell.css'))
+  assert(
+    nodes[0]?.prelude === '@layer theme, base, components, utilities',
+    'shell.css must declare the layer order first',
+  )
+  for (const node of nodes) {
+    if (node.body === null) continue
+    assert(/^@layer (base|components)$/.test(node.prelude), `unlayered rule: ${node.prelude}`)
+  }
+})
+
+run('element defaults sit below component classes so the skip link keeps its color', () => {
+  assert(layerBody('base').includes('.er-shell :where(a)'), 'link default must be in base')
+  assert(!layerBody('components').includes(':where('), 'element defaults must not be components')
+  assert(layerBody('components').includes('.er-shell__skip-link'), 'skip link must be a component')
+})
+
+run('nav scroll container leaves room for the focus ring', () => {
+  const css = read('src/establish-responsive/shell.css')
+  const nav = /\.er-shell__nav \{([^}]*)\}/.exec(css)?.[1] ?? ''
+  const room = 'calc(var(--er-focus-ring-width) + var(--er-focus-ring-offset))'
+  assert(nav.includes(`padding: ${room}`), 'nav needs padding for the focus ring')
+  assert(nav.includes(`scroll-padding-inline: ${room}`), 'nav needs matching scroll padding')
+  assert(!css.includes('justify-content: flex-end'), 'flex-end makes overflowing links unreachable')
+})
+
+run('wiring example keeps legacy pages light until they use tokens', () => {
+  const docs = read('docs/contracts/ESTABLISH-RESPONSIVE.md')
+  assert(
+    docs.includes('<PreferencesProvider defaultThemePreference="calm-light">'),
+    'wiring example must default to calm-light',
+  )
+})
+
 if (failures.length > 0) {
   console.error(
     `\nestablish-responsive check failed: ${failures.length} of ${failures.length + passed} checks failed`,

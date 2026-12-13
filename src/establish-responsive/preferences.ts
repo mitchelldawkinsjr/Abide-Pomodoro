@@ -99,8 +99,11 @@ function writePreference(
   }
 }
 
-export function readThemePreference(storage: PreferenceStorage | null): ThemePreference {
-  return readPreference(storage, THEME_STORAGE_KEY, isThemePreference, 'system')
+export function readThemePreference(
+  storage: PreferenceStorage | null,
+  fallback: ThemePreference = 'system',
+): ThemePreference {
+  return readPreference(storage, THEME_STORAGE_KEY, isThemePreference, fallback)
 }
 
 export function readMotionPreference(storage: PreferenceStorage | null): MotionPreference {

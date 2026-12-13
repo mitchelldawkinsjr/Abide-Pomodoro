@@ -44,7 +44,17 @@ export function AppShell({
           <div className="er-shell__bar">
             {brand ? <div className="er-shell__brand">{brand}</div> : null}
             {nav ? (
-              <nav className="er-shell__nav" aria-label={navLabel}>
+              <nav
+                className="er-shell__nav"
+                aria-label={navLabel}
+                // Browsers leave a partly visible link where it is, clipping its focus ring.
+                // Keyboard focus only: scrolling on mouse-down could move the click target.
+                onFocus={({ target }) => {
+                  if (target.matches(':focus-visible')) {
+                    target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                  }
+                }}
+              >
                 {nav}
               </nav>
             ) : null}

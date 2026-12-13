@@ -23,7 +23,10 @@ export interface PreferencesProviderProps {
    * persistence; omitted uses `window.localStorage` when available.
    */
   storage?: PreferenceStorage | null
+  /** Overrides any stored theme on every mount. */
   initialThemePreference?: ThemePreference
+  /** Used only when no theme is stored; a stored user choice wins. */
+  defaultThemePreference?: ThemePreference
   initialMotionPreference?: MotionPreference
   /** Element that receives `data-theme`/`data-motion`; defaults to `<html>`. */
   target?: HTMLElement | null
@@ -37,6 +40,7 @@ export function PreferencesProvider({
   children,
   storage,
   initialThemePreference,
+  defaultThemePreference,
   initialMotionPreference,
   target,
 }: PreferencesProviderProps) {
@@ -46,7 +50,10 @@ export function PreferencesProvider({
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(
     () =>
       initialThemePreference ??
-      readThemePreference(storage === undefined ? getBrowserStorage() : storage),
+      readThemePreference(
+        storage === undefined ? getBrowserStorage() : storage,
+        defaultThemePreference,
+      ),
   )
   const [motionPreference, setMotionPreferenceState] = useState<MotionPreference>(
     () =>

@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppShell } from './AppShell'
 
 afterEach(() => {
@@ -49,6 +49,22 @@ describe('AppShell', () => {
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
+  })
+
+  it('scrolls a keyboard-focused nav link fully into view', () => {
+    const scrollIntoView = vi.fn()
+    render(
+      <AppShell nav={<a href="/settings">Settings</a>}>
+        <p>Content</p>
+      </AppShell>,
+    )
+    const link = screen.getByRole('link', { name: 'Settings' })
+    link.scrollIntoView = scrollIntoView
+    link.matches = (selector: string) => selector === ':focus-visible' // jsdom never matches it
+
+    link.focus()
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
   })
 
   it('labels navigation with a caller-provided name', () => {

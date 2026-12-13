@@ -190,4 +190,20 @@ describe('ShellPreferences with PreferencesProvider', () => {
     expect(screen.getByRole('radio', { name: 'Reduced' })).toBeChecked()
     expect(screen.getByRole('heading', { name: 'Display' })).toBeInTheDocument()
   })
+
+  it.each([
+    ['nothing stored', {}, 'calm-dark'],
+    ['a stored theme', { 'abide.shell.theme': 'high-contrast' }, 'high-contrast'],
+    ['a stored system choice', { 'abide.shell.theme': 'system' }, 'calm-light'],
+  ])('applies defaultThemePreference below the user choice: %s', async (_, stored, expected) => {
+    render(
+      <PreferencesProvider storage={createStorage(stored)} defaultThemePreference="calm-dark">
+        <ShellPreferences />
+      </PreferencesProvider>,
+    )
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe(expected)
+    })
+  })
 })

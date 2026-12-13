@@ -124,10 +124,15 @@ All horizontal padding uses `--er-layout-gutter`
 `skipLinkLabel` are configurable; the skip link always targets the main id, and
 `main` is programmatically focusable so keyboard users land in content.
 
+Shell styles sit in cascade layers (`theme, base, components, utilities`):
+element defaults in `base`, component classes in `components`, so Tailwind
+utilities override both.
+
 ## Accessible controls
 
 - Focus: every interactive element gets a 3px `--er-color-focus-ring` outline
-  with 2px offset; high contrast is also handled by `forced-colors`.
+  with 2px offset; high contrast is also handled by `forced-colors`. The nav
+  scroll container is padded so the ring is not clipped.
 - Target size: all buttons and segmented options are at least
   `--er-control-min-size` (44px).
 - `Button` defaults to `type="button"` to avoid accidental form submission.
@@ -144,7 +149,9 @@ All horizontal padding uses `--er-layout-gutter`
 `PreferencesProvider`:
 
 1. Reads `abide.shell.theme` and `abide.shell.motion` from `localStorage` when
-   available, falling back to `system`.
+   available. With no stored theme it uses `defaultThemePreference`, otherwise
+   `system`; motion falls back to `system`. `initialThemePreference` overrides
+   the stored choice on every mount, so do not use it to set an app default.
 2. Resolves `system` against `prefers-color-scheme: dark` and
    `prefers-reduced-motion: reduce`, and re-resolves when the OS changes.
 3. Applies `data-theme="calm-light|calm-dark|high-contrast"`,
@@ -159,12 +166,16 @@ call `useReducedMotion()` rather than reading the media query directly.
 ## Wiring checklist (owned by the wiring stream)
 
 1. Wrap the routed app in `PreferencesProvider` (inside or outside the router;
-   it has no router dependency).
+   it has no router dependency). Pass `defaultThemePreference="calm-light"`:
+   existing feature views hardcode light-theme colors and are unreadable on the
+   dark background that `system` resolves to on a dark OS.
 2. Replace imports of `src/components/AppShell.tsx` with
    `AppShell` from `@/establish-responsive`.
 3. Pass the existing brand/nav/footer markup into the `brand`, `nav`, and
    `footer` slots; keep the same links and copy.
-4. Mount `ShellPreferences` in the settings surface, inside the provider.
+4. Mount `ShellPreferences` in the settings surface, inside the provider, once
+   feature views use `--er-*` tokens. Until then its dark choices also make
+   those views unreadable.
 5. Do not edit `src/index.css` for this workstream; `--er-*` tokens are
    independent of the legacy `--color-abide-*` theme and can coexist during
    migration.
@@ -174,7 +185,7 @@ call `useReducedMotion()` rather than reading the media query directly.
 Example:
 
 ```tsx
-<PreferencesProvider>
+<PreferencesProvider defaultThemePreference="calm-light">
   <AppShell
     brand={<Link to="/">Abide</Link>}
     nav={<Link to="/settings">Settings</Link>}
