@@ -62,6 +62,20 @@
       "expectedCodes": ["scope-overlap:accounts-sync"]
     },
     {
+      "name": "unexpected fourth decision block",
+      "mutations": [
+        {
+          "op": "set",
+          "path": "decisions.extraDecision",
+          "value": {
+            "id": "extra",
+            "note": "Not approved by this gate"
+          }
+        }
+      ],
+      "expectedCodes": ["decision-unexpected:extraDecision"]
+    },
+    {
       "name": "working name drifts from the approved name",
       "mutations": [
         {

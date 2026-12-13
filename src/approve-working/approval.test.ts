@@ -148,6 +148,17 @@ describe('working brand approval', () => {
     )
   })
 
+  it('rejects an unexpected decision block', () => {
+    const extra = cloneApproval() as unknown as {
+      decisions: Record<string, unknown>
+    }
+    extra.decisions.extraDecision = {
+      id: 'extra',
+      note: 'Not approved by this gate',
+    }
+    expect(issueCodes(extra)).toContain('decision-unexpected:extraDecision')
+  })
+
   it('rejects a missing decision, palette drift, and scope overlap', () => {
     const missing = cloneApproval()
     delete missing.decisions.visualDirection

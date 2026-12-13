@@ -37,8 +37,9 @@ The owner approval covers exactly three decisions:
 | `mvp-scope` | Capabilities inside and outside V1 | Approved with explicit deferrals |
 
 The validator rejects a record whose status is not `approved`, whose owner or
-date is missing, whose decision ids are incomplete, or whose public-branding
-flag has been flipped before the separate owner gate.
+date is missing, whose decision ids are incomplete or include an unexpected
+block, or whose public-branding flag has been flipped before the separate owner
+gate.
 
 ## D1 — Working product name: `Abide`
 

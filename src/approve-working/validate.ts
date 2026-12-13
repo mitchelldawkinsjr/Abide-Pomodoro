@@ -62,6 +62,7 @@ export const REQUIRED_OUT_OF_SCOPE_IDS: readonly string[] = [
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 const MILESTONES = new Set(['M0', 'M1', 'M2', 'M3', 'M4', 'post-v1'])
+const DECISION_KEYS = new Set(['workingName', 'visualDirection', 'mvpScope'])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -172,6 +173,14 @@ export function validateWorkingBrandApproval(
   if (!decisions) {
     add('decisions-missing', 'The three brand decisions are required.')
   } else {
+    for (const key of Object.keys(decisions)) {
+      if (!DECISION_KEYS.has(key)) {
+        add(
+          `decision-unexpected:${key}`,
+          `Unexpected decision block "${key}"; this gate approves exactly working-name, visual-direction, and mvp-scope.`,
+        )
+      }
+    }
     validateWorkingName(decisions, add)
     validateVisualDirection(decisions, options, add)
     validateMvpScope(decisions, add)
