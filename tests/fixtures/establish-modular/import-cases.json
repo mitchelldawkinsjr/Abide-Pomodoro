@@ -1,0 +1,105 @@
+{
+  "$comment": "Fixtures for src/establish-modular/import-conventions.ts. Each case is evaluated by tests/establish-modular-check.mjs.",
+  "cases": [
+    {
+      "name": "third-party package",
+      "from": "timer",
+      "specifier": "react",
+      "allowed": true,
+      "code": "external"
+    },
+    {
+      "name": "shared contracts",
+      "from": "artwork",
+      "specifier": "@/lib/contracts",
+      "allowed": true,
+      "code": "contracts"
+    },
+    {
+      "name": "shared UI barrel",
+      "from": "tasks",
+      "specifier": "@/establish-modular/shared",
+      "allowed": true,
+      "code": "shared-boundary"
+    },
+    {
+      "name": "shared persistence adapter",
+      "from": "settings",
+      "specifier": "@/lib/storage",
+      "allowed": true,
+      "code": "shared-boundary"
+    },
+    {
+      "name": "declared feature dependency",
+      "from": "shell",
+      "specifier": "@/features/timer",
+      "allowed": true,
+      "code": "feature-public"
+    },
+    {
+      "name": "own public entry",
+      "from": "timer",
+      "specifier": "@/features/timer",
+      "allowed": true,
+      "code": "feature-public"
+    },
+    {
+      "name": "undeclared feature dependency",
+      "from": "timer",
+      "specifier": "@/features/artwork",
+      "allowed": false,
+      "code": "undeclared-feature"
+    },
+    {
+      "name": "deep feature import",
+      "from": "shell",
+      "specifier": "@/features/timer/lib/state",
+      "allowed": false,
+      "code": "deep-feature-import"
+    },
+    {
+      "name": "unknown feature",
+      "from": "timer",
+      "specifier": "@/features/reports",
+      "allowed": false,
+      "code": "unknown-feature"
+    },
+    {
+      "name": "deep shared boundary import",
+      "from": "timer",
+      "specifier": "@/lib/storage/internal",
+      "allowed": false,
+      "code": "shared-deep-import"
+    },
+    {
+      "name": "legacy component path",
+      "from": "timer",
+      "specifier": "@/components/Timer",
+      "allowed": false,
+      "code": "legacy-path"
+    },
+    {
+      "name": "legacy shared primitive path",
+      "from": "tasks",
+      "specifier": "@/components/Button",
+      "allowed": false,
+      "code": "legacy-path"
+    },
+    {
+      "name": "relative import inside feature",
+      "from": "timer",
+      "fromFile": "src/features/timer/components/Timer.tsx",
+      "specifier": "./TimerParts.tsx",
+      "allowed": true,
+      "code": "relative-internal"
+    },
+    {
+      "name": "relative import escaping feature",
+      "from": "timer",
+      "fromFile": "src/features/timer/components/Timer.tsx",
+      "specifier": "../../artwork/reveal.ts",
+      "allowed": false,
+      "code": "relative-escape"
+    }
+  ]
+}
