@@ -218,9 +218,9 @@ Registered shared boundaries (M0-owned, except `platform`, which is M3's):
 
 | Boundary | Import from | Source | Purpose |
 |----------|-------------|--------|---------|
-| `contracts` | `@/lib/contracts` | `src/lib/contracts.ts` | single source of truth for data shapes, defaults, and transitions |
+| `contracts` | `@/lib/contracts` | `src/lib/contracts.ts`, `src/define-versioned/` | single source of truth for data shapes, defaults, and transitions |
 | `shared-ui` | `@/establish-modular/shared` | `src/establish-modular/shared/index.ts` | promoted UI primitives |
-| `storage` | `@/lib/storage` | `src/lib/storage.ts` | versioned, recoverable persistence adapter (localStorage today; IndexedDB is a separate M0 workstream) |
+| `storage` | `@/lib/storage` | `src/lib/storage.ts`, `src/implement-shared/` | versioned, recoverable persistence adapter (localStorage today; IndexedDB is a separate M0 workstream) |
 | `platform` | `@/establish-modular/platform` | `src/establish-modular/platform/index.ts` and the files listed in `shared/boundary.ts` | PWA install/update, wake lock, audio, fullscreen |
 | `design-tokens` | global CSS | `src/index.css` | typography, spacing, color-theme, radius, and motion tokens |
 

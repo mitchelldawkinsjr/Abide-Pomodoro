@@ -34,7 +34,15 @@ export const SHARED_BOUNDARIES: readonly SharedBoundary[] = [
     id: 'contracts',
     label: 'Shared data contracts',
     consumerImport: '@/lib/contracts',
-    sourcePaths: ['src/lib/contracts.ts'],
+    sourcePaths: [
+      'src/lib/contracts.ts',
+      'src/define-versioned/defaults.ts',
+      'src/define-versioned/index.ts',
+      'src/define-versioned/registry.ts',
+      'src/define-versioned/types.ts',
+      'src/define-versioned/validate.ts',
+      'src/define-versioned/versions.ts',
+    ],
     owner: 'M0',
     description:
       'Single source of truth for timer, task, settings, Scripture, breathing, artwork, and persistence types. Changes are additive and reviewed by every affected workstream.',
@@ -55,7 +63,14 @@ export const SHARED_BOUNDARIES: readonly SharedBoundary[] = [
     id: 'storage',
     label: 'Persistence adapter',
     consumerImport: '@/lib/storage',
-    sourcePaths: ['src/lib/storage.ts'],
+    sourcePaths: [
+      'src/lib/storage.ts',
+      'src/implement-shared/index.ts',
+      'src/implement-shared/indexeddb.ts',
+      'src/implement-shared/migrations.ts',
+      'src/implement-shared/schema.ts',
+      'src/implement-shared/validation.ts',
+    ],
     owner: 'M0',
     description:
       'Versioned, recoverable persistence adapter. Today it wraps localStorage; the IndexedDB adapter is a separate M0 workstream and keeps this boundary contract.',
