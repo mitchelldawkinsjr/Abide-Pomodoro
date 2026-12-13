@@ -13,6 +13,6 @@ export const settingsModule = {
   directory: 'src/features/settings',
   entry: 'src/features/settings/index.ts',
   currentPaths: ['src/components/Settings.tsx'],
-  dependsOn: [],
+  dependsOn: ['artwork'],
   usesShared: ['contracts', 'shared-ui', 'storage', 'design-tokens'],
 } as const satisfies FeatureModule

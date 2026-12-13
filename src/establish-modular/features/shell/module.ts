@@ -6,16 +6,15 @@ export const shellModule = {
   title: 'Application shell',
   owner: 'M0',
   description:
-    'Owns responsive chrome, routing, the composed focus screen, installer prompts, and service-worker update UI. It may compose every feature through public entries; features must never import the shell.',
+    'Owns responsive chrome, routing, and the composed focus screen. It may compose every feature through public entries; features must never import the shell.',
   directory: 'src/features/shell',
   entry: 'src/features/shell/index.ts',
   currentPaths: [
+    'src/main.tsx',
     'src/App.tsx',
     'src/components/AppShell.tsx',
     'src/components/FocusExperience.tsx',
     'src/components/FullscreenView.tsx',
-    'src/components/InstallGuide.tsx',
-    'src/components/ServiceWorkerUpdate.tsx',
     'src/pages/HomePage.tsx',
   ],
   dependsOn: [
@@ -26,5 +25,11 @@ export const shellModule = {
     'artwork',
     'settings',
   ],
-  usesShared: ['contracts', 'shared-ui', 'storage', 'design-tokens'],
+  usesShared: [
+    'contracts',
+    'shared-ui',
+    'storage',
+    'design-tokens',
+    'platform',
+  ],
 } as const satisfies FeatureModule

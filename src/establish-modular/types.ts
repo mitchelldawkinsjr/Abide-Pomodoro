@@ -24,6 +24,7 @@ export type SharedBoundaryId =
   | 'shared-ui'
   | 'storage'
   | 'design-tokens'
+  | 'platform'
 
 /**
  * Boundary manifest for one feature module.
@@ -45,7 +46,7 @@ export interface FeatureModule {
   readonly currentPaths: readonly string[]
   /**
    * Other feature modules this module may import through their public entry.
-   * Empty for leaf features so they can be implemented independently.
+   * The graph must stay acyclic.
    */
   readonly dependsOn: readonly FeatureId[]
   /** Shared boundaries this module is allowed to consume. */

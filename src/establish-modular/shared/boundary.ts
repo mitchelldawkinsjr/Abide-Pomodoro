@@ -61,6 +61,26 @@ export const SHARED_BOUNDARIES: readonly SharedBoundary[] = [
       'Versioned, recoverable persistence adapter. Today it wraps localStorage; the IndexedDB adapter is a separate M0 workstream and keeps this boundary contract.',
   },
   {
+    id: 'platform',
+    label: 'PWA and device integration',
+    consumerImport: '@/establish-modular/platform',
+    sourcePaths: [
+      'src/establish-modular/platform/index.ts',
+      'src/components/InstallGuide.tsx',
+      'src/components/ServiceWorkerUpdate.tsx',
+      'src/hooks/useFullscreenMode.ts',
+      'src/hooks/usePhaseChimes.ts',
+      'src/hooks/useWakeLock.ts',
+      'src/lib/audio.ts',
+      'src/lib/fullscreen.ts',
+      'src/lib/serviceWorkerRegistration.ts',
+      'src/lib/wakeLock.ts',
+    ],
+    owner: 'M3',
+    description:
+      'PWA installation and updates, wake lock, audio chimes, and fullscreen. No feature state.',
+  },
+  {
     id: 'design-tokens',
     label: 'Design tokens',
     consumerImport: null,

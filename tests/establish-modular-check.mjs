@@ -219,11 +219,13 @@ check('layout: feature boundary manifests and current paths exist', () => {
 
 check('imports: registry files stay relative so Node can load them', () => {
   const registryRoot = join(repoRoot, 'src/establish-modular')
-  const sharedBarrel = join(registryRoot, 'shared/index.ts')
+  const reactBarrels = ['shared/index.ts', 'platform/index.ts'].map((path) =>
+    join(registryRoot, path),
+  )
   for (const file of walk(registryRoot)) {
     const isProductionModule =
       file.endsWith('.ts') && !file.endsWith('.test.ts')
-    if (!isProductionModule || file === sharedBarrel) {
+    if (!isProductionModule || reactBarrels.includes(file)) {
       continue
     }
     const specifiers = architecture.scanImportSpecifiers(
@@ -333,6 +335,115 @@ check('docs: architecture document covers modules, owners, and conventions', () 
     doc.includes('tests/establish-modular-check.mjs'),
     'doc must document the enforcement command',
   )
+})
+
+/** Repo-relative non-test source files that each need exactly one owner. */
+const sourceFiles = walk(join(repoRoot, 'src'))
+  .map((file) => relative(repoRoot, file))
+  .filter(
+    (file) =>
+      /\.tsx?$/.test(file) &&
+      !/(\.test\.tsx?|\.d\.ts)$/.test(file) &&
+      !/^src\/(establish-modular|test)\//.test(file),
+  )
+
+function ownersOf(file) {
+  return [
+    ...architecture.FEATURE_MODULES.filter(
+      (module) =>
+        module.currentPaths.includes(file) ||
+        file.startsWith(`${module.directory}/`),
+    ),
+    ...architecture.SHARED_BOUNDARIES.filter((boundary) =>
+      boundary.sourcePaths.includes(file),
+    ),
+  ]
+}
+
+/** Repo-relative file an import points at, or null for packages. */
+function resolveImport(fromFile, specifier) {
+  let base
+  if (specifier.startsWith('@/')) {
+    base = join(repoRoot, 'src', specifier.slice(2))
+  } else if (specifier.startsWith('.')) {
+    base = join(repoRoot, dirname(fromFile), specifier)
+  } else {
+    return null
+  }
+  const found = ['', '.ts', '.tsx', '/index.ts']
+    .map((suffix) => base + suffix)
+    .find((path) => existsSync(path) && statSync(path).isFile())
+  must(found, `${fromFile}: cannot resolve "${specifier}"`)
+  return relative(repoRoot, found)
+}
+
+function importedFiles(file) {
+  return architecture
+    .scanImportSpecifiers(readFileSync(join(repoRoot, file), 'utf8'))
+    .map((specifier) => resolveImport(file, specifier))
+    .filter((target) => target !== null && /\.tsx?$/.test(target))
+}
+
+check('imports: multi-line imports and re-exports are reported', () => {
+  const source = [
+    "import {\n  x,\n} from './a'",
+    "export {\n  y,\n} from './b'",
+    "import type {\n  Z,\n} from './c'",
+    "import d, {\n  e,\n} from './d'",
+    "export type {\n  F,\n} from './e'",
+    "export * as g from './f'",
+  ].join('\n')
+  const found = architecture.scanImportSpecifiers(source).sort().join()
+  must(found === './a,./b,./c,./d,./e,./f', `scanned: ${found}`)
+})
+
+check('ownership: every source file has exactly one owner', () => {
+  const bad = sourceFiles
+    .filter((file) => ownersOf(file).length !== 1)
+    .map((file) => `${file} (${ownersOf(file).length})`)
+  must(bad.length === 0, bad.join(', '))
+})
+
+check('boundary: every real cross-module import is declared', () => {
+  const bad = []
+  for (const module of architecture.FEATURE_MODULES) {
+    for (const file of module.currentPaths) {
+      for (const target of importedFiles(file)) {
+        for (const owner of ownersOf(target)) {
+          const declared =
+            'currentPaths' in owner ? module.dependsOn : module.usesShared
+          if (owner.id !== module.id && !declared.includes(owner.id)) {
+            bad.push(`${module.id} -> ${owner.id} (${file})`)
+          }
+        }
+      }
+    }
+  }
+  for (const boundary of architecture.SHARED_BOUNDARIES) {
+    for (const file of boundary.sourcePaths.filter((path) => /\.tsx?$/.test(path))) {
+      for (const target of importedFiles(file)) {
+        if (ownersOf(target).some((owner) => 'currentPaths' in owner)) {
+          bad.push(`shared ${boundary.id} -> ${target} (${file})`)
+        }
+      }
+    }
+  }
+  must(bad.length === 0, bad.join('; '))
+})
+
+check('layout: every public entry exists and re-exports only its own module', () => {
+  for (const module of architecture.FEATURE_MODULES) {
+    must(existsSync(join(repoRoot, module.entry)), `missing entry: ${module.entry}`)
+    const targets = importedFiles(module.entry)
+    must(targets.length > 0, `${module.entry} re-exports nothing`)
+    for (const target of targets) {
+      must(
+        module.currentPaths.includes(target) ||
+          target.startsWith(`${module.directory}/`),
+        `${module.entry} reaches outside its module: ${target}`,
+      )
+    }
+  }
 })
 
 const failures = results.filter((result) => !result.ok)

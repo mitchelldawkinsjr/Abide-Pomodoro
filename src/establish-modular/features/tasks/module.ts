@@ -12,7 +12,11 @@ export const tasksModule = {
     'Owns task creation, active task selection, and per-task completed focus counts. Credits a task when a focus completion event is applied, never by coercing the timer.',
   directory: 'src/features/tasks',
   entry: 'src/features/tasks/index.ts',
-  currentPaths: ['src/lib/taskManager.ts', 'src/components/TaskList.tsx'],
+  currentPaths: [
+    'src/lib/taskManager.ts',
+    'src/lib/sessionTracker.ts',
+    'src/components/TaskList.tsx',
+  ],
   dependsOn: [],
   usesShared: ['contracts', 'shared-ui', 'storage', 'design-tokens'],
 } as const satisfies FeatureModule

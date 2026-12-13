@@ -104,8 +104,8 @@ export function validateFeatureGraph(
 }
 
 const IMPORT_PATTERNS = [
-  // `import x from 'a'`, `export { y } from 'a'`, `import type ... from 'a'`
-  /\b(?:import|export)\b[^'"\n]*?\bfrom\s*['"]([^'"]+)['"]/g,
+  // `import x, { y } from 'a'`, `export * from 'a'`; the clause may span lines
+  /\b(?:import|export)\b(?:\s+type\b)?\s*(?:[\w$]+\s*,?\s*)?(?:\{[^{}'"]*\}|\*(?:\s*as\s+[\w$]+)?)?\s*\bfrom\s*['"]([^'"]+)['"]/g,
   // side-effect import at statement start: `import 'a'`
   /^\s*import\s*['"]([^'"]+)['"]/gm,
   // dynamic import: `import('a')`, not the tail of `shared-deep-import`

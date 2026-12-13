@@ -48,7 +48,7 @@ describe('import conventions', () => {
 
   it('rejects undeclared and deep feature imports', () => {
     expect(
-      evaluateFeatureImport('timer', '@/features/artwork'),
+      evaluateFeatureImport('tasks', '@/features/artwork'),
     ).toMatchObject({ allowed: false, code: 'undeclared-feature' })
     expect(
       evaluateFeatureImport('shell', '@/features/timer/lib/state'),
@@ -88,5 +88,10 @@ describe('import scanning', () => {
     expect(scanImportSpecifiers(source).sort()).toEqual(
       ['./a', './c', './side.css', '@/lib/contracts'].sort(),
     )
+  })
+
+  it('finds multi-line imports and re-exports', () => {
+    const source = "import {\n  x,\n} from './a'\nexport {\n  y,\n} from './b'"
+    expect(scanImportSpecifiers(source)).toEqual(['./a', './b'])
   })
 })

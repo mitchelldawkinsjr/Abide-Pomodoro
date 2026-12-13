@@ -26,7 +26,7 @@ export const WORKSTREAMS = {
   M3: {
     id: 'M3',
     title: 'Integrated PWA experience',
-    owns: 'settings UI, cross-feature integration, PWA installation, wake lock, audio',
+    owns: 'settings UI, cross-feature integration, PWA installation, wake lock, audio, fullscreen',
   },
   M4: {
     id: 'M4',

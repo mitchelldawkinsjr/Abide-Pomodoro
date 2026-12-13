@@ -14,10 +14,9 @@ export const timerModule = {
   entry: 'src/features/timer/index.ts',
   currentPaths: [
     'src/hooks/usePomodoroTimer.ts',
-    'src/hooks/useBreakTimer.ts',
     'src/components/Timer.tsx',
     'src/lib/pomodoroState.ts',
   ],
-  dependsOn: [],
+  dependsOn: ['tasks', 'artwork'],
   usesShared: ['contracts', 'shared-ui', 'storage', 'design-tokens'],
 } as const satisfies FeatureModule

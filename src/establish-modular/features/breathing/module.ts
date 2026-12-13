@@ -14,7 +14,8 @@ export const breathingModule = {
   currentPaths: [
     'src/lib/breathingEngine.ts',
     'src/components/BoxBreathing.tsx',
+    'src/hooks/useBreakTimer.ts',
   ],
-  dependsOn: [],
+  dependsOn: ['timer'],
   usesShared: ['contracts', 'shared-ui', 'design-tokens'],
 } as const satisfies FeatureModule
