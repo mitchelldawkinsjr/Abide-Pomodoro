@@ -42,10 +42,12 @@ export type RunningTimerPhase = 'focus' | 'shortBreak' | 'longBreak'
 /** Persisted active session (deadline-based countdown). */
 export interface TimerSessionState {
   phase: TimerPhase
-  /** Wall-clock ms when the current interval ends (null when idle/ready). */
+  /** Wall-clock ms when the current interval ends (null when idle/ready/paused). */
   deadlineAt: number | null
   /** When phase is `paused`, the interval to resume after pause. */
   pausedFromPhase: RunningTimerPhase | null
+  /** Frozen time left; present only while `paused`. */
+  pausedRemainingMs?: number
   /** Monotonic session id to prevent duplicate completion credit. */
   sessionId: string
   /** Focus sessions completed in the current journey (0–4). M1 owns transitions. */
@@ -206,6 +208,33 @@ export const DEFAULT_PERSISTED_STATE: PersistedAppState = {
     earnedSegments: 0,
     pendingSegments: 0,
   },
+}
+
+/**
+ * Give a persisted paused timer its frozen remaining time.
+ * Older paused states only stored a wall-clock deadline: keep what is left of it,
+ * or restart the full interval if it passed, so unworked time is never credited.
+ */
+export function normalizePausedTimer(
+  timer: TimerSessionState,
+  storedRemainingMs: unknown,
+  durations: TimerDurations,
+  now: number = Date.now(),
+): TimerSessionState {
+  if (timer.phase !== 'paused' || timer.pausedFromPhase === null) return timer
+  if (
+    typeof storedRemainingMs === 'number' &&
+    Number.isFinite(storedRemainingMs) &&
+    storedRemainingMs >= 0
+  ) {
+    return { ...timer, deadlineAt: null, pausedRemainingMs: storedRemainingMs }
+  }
+  const left = (timer.deadlineAt ?? 0) - now
+  return {
+    ...timer,
+    deadlineAt: null,
+    pausedRemainingMs: left > 0 ? left : durations[`${timer.pausedFromPhase}Minutes`] * 60_000,
+  }
 }
 
 /** Phase transitions M1 must honor (documentation contract). */
