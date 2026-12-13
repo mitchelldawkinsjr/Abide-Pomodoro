@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "themes": {
+    "calm-light": [
+      "--er-color-background",
+      "--er-color-surface",
+      "--er-color-surface-raised",
+      "--er-color-text",
+      "--er-color-text-muted",
+      "--er-color-border",
+      "--er-color-border-strong",
+      "--er-color-accent",
+      "--er-color-accent-hover",
+      "--er-color-on-accent",
+      "--er-color-focus-ring",
+      "--er-color-danger",
+      "--er-color-on-danger",
+      "--er-color-success"
+    ],
+    "calm-dark": [
+      "--er-color-background",
+      "--er-color-surface",
+      "--er-color-surface-raised",
+      "--er-color-text",
+      "--er-color-text-muted",
+      "--er-color-border",
+      "--er-color-border-strong",
+      "--er-color-accent",
+      "--er-color-accent-hover",
+      "--er-color-on-accent",
+      "--er-color-focus-ring",
+      "--er-color-danger",
+      "--er-color-on-danger",
+      "--er-color-success"
+    ],
+    "high-contrast": [
+      "--er-color-background",
+      "--er-color-surface",
+      "--er-color-surface-raised",
+      "--er-color-text",
+      "--er-color-text-muted",
+      "--er-color-border",
+      "--er-color-border-strong",
+      "--er-color-accent",
+      "--er-color-accent-hover",
+      "--er-color-on-accent",
+      "--er-color-focus-ring",
+      "--er-color-danger",
+      "--er-color-on-danger",
+      "--er-color-success"
+    ]
+  },
+  "baseVariables": {
+    "--er-font-family-serif": "Iowan Old Style",
+    "--er-font-family-sans": "Segoe UI",
+    "--er-font-family-mono": "ui-monospace",
+    "--er-font-size-base": "1rem",
+    "--er-font-size-display": "clamp(2rem, 4vw + 1rem, 3rem)",
+    "--er-line-height-normal": "1.55",
+    "--er-font-weight-semibold": "600",
+    "--er-space-4": "1rem",
+    "--er-space-8": "2rem",
+    "--er-radius-lg": "1rem",
+    "--er-layout-max": "72rem",
+    "--er-layout-gutter": "clamp(1rem, 4vw, 2.5rem)",
+    "--er-content-reading-max": "65ch",
+    "--er-control-min-size": "2.75rem",
+    "--er-focus-ring-width": "3px",
+    "--er-focus-ring-offset": "2px",
+    "--er-motion-duration-fast": "120ms",
+    "--er-motion-duration-base": "200ms",
+    "--er-motion-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+    "--er-z-skip-link": "100"
+  },
+  "breakpoints": {
+    "medium": "40rem",
+    "expanded": "64rem",
+    "wide": "80rem"
+  },
+  "reducedMotionVariables": [
+    "--er-motion-duration-instant",
+    "--er-motion-duration-fast",
+    "--er-motion-duration-base",
+    "--er-motion-duration-slow"
+  ]
+}

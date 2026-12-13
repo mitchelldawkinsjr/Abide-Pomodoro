@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abide.app/contracts/settings/v1",
+  "title": "Abide settings contract v1",
+  "description": "Persisted user settings. Version lives on the document; readers must reject unsupported versions instead of dropping fields.",
+  "x-abide-contract": {
+    "id": "settings",
+    "version": 1,
+    "owner": "M0"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "durations",
+    "soundEnabled",
+    "breathingEnabled",
+    "selectedArtworkId",
+    "wakeLockEnabled"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "durations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "focusMinutes",
+        "shortBreakMinutes",
+        "longBreakMinutes",
+        "focusSessionsPerJourney"
+      ],
+      "properties": {
+        "focusMinutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "shortBreakMinutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "longBreakMinutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "focusSessionsPerJourney": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "soundEnabled": {
+      "type": "boolean"
+    },
+    "breathingEnabled": {
+      "type": "boolean"
+    },
+    "selectedArtworkId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "wakeLockEnabled": {
+      "type": "boolean"
+    }
+  }
+}
