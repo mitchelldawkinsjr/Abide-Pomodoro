@@ -3,7 +3,9 @@ import { test, expect } from '@playwright/test'
 test.describe('Pomodoro timer', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
-    await page.evaluate(() => { localStorage.clear(); })
+    await page.evaluate(() => {
+      localStorage.clear()
+    })
     await page.reload()
   })
 

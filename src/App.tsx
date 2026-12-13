@@ -24,7 +24,9 @@ export default function App() {
       {swRegistration && (
         <ServiceWorkerUpdate
           registration={swRegistration}
-          onApplied={() => { setSwRegistration(null); }}
+          onApplied={() => {
+            setSwRegistration(null)
+          }}
         />
       )}
     </AppShell>
