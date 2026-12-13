@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "sessions": [
+    {
+      "id": "session-1",
+      "kind": "focus",
+      "outcome": "completed",
+      "startedAt": 1762900000000,
+      "endedAt": 1762902000000,
+      "plannedSeconds": 1500,
+      "elapsedSeconds": 2000,
+      "taskId": null,
+      "artworkId": null
+    }
+  ]
+}

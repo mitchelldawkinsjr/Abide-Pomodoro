@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abide.app/contracts/tasks/v1",
+  "title": "Abide tasks contract v1",
+  "description": "Task list plus the single active task. The active id must reference an entry in this document.",
+  "x-abide-contract": {
+    "id": "tasks",
+    "version": 1,
+    "owner": "M0"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "tasks", "activeTaskId"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "tasks": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "estimatedFocusSessions",
+          "completedFocusSessions",
+          "isDone",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "estimatedFocusSessions": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 120
+          },
+          "completedFocusSessions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "isDone": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updatedAt": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "activeTaskId": {
+      "type": ["string", "null"],
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    }
+  }
+}

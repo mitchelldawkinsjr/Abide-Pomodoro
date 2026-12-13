@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abide.app/contracts/completed-sessions/v1",
+  "title": "Abide completed sessions contract v1",
+  "description": "Interval history, newest first. Runtime validation additionally enforces endedAt >= startedAt and elapsedSeconds <= plannedSeconds.",
+  "x-abide-contract": {
+    "id": "completedSessions",
+    "version": 1,
+    "owner": "M0"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "sessions"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "sessions": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "outcome",
+          "startedAt",
+          "endedAt",
+          "plannedSeconds",
+          "elapsedSeconds",
+          "taskId",
+          "artworkId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "kind": {
+            "enum": ["focus", "shortBreak", "longBreak"]
+          },
+          "outcome": {
+            "enum": ["completed", "skipped", "reset"]
+          },
+          "startedAt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "endedAt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "plannedSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "elapsedSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 86400
+          },
+          "taskId": {
+            "type": ["string", "null"],
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "artworkId": {
+            "type": ["string", "null"],
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      }
+    }
+  }
+}

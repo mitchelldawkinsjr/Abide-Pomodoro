@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abide.app/contracts/breathing-preferences/v1",
+  "title": "Abide breathing preferences contract v1",
+  "description": "Box-breathing pacing preferences. Whether breathing is offered at all is controlled by settings.breathingEnabled.",
+  "x-abide-contract": {
+    "id": "breathingPreferences",
+    "version": 1,
+    "owner": "M0"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "phaseSeconds", "rounds"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "phaseSeconds": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 30
+    },
+    "rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    }
+  }
+}

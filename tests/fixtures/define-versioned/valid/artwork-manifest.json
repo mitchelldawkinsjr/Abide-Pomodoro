@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "manifestVersion": "1.0.0",
+  "artworks": [
+    {
+      "id": "nature-1",
+      "title": "Morning over still waters",
+      "segmentCount": 4,
+      "sourcePath": "src/components/artwork/MorningWatersArt.tsx",
+      "credit": "Original artwork (MIT)"
+    },
+    {
+      "id": "nature-2",
+      "title": "Cedar meadow path",
+      "segmentCount": 4,
+      "sourcePath": "src/components/artwork/CedarMeadowArt.tsx",
+      "credit": "Original artwork (MIT)"
+    }
+  ]
+}

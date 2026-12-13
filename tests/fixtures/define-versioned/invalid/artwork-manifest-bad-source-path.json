@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "manifestVersion": "1.0.0",
+  "artworks": [
+    {
+      "id": "nature-1",
+      "title": "Morning over still waters",
+      "segmentCount": 4,
+      "sourcePath": "images/morning-waters.svg",
+      "credit": "Original artwork (MIT)"
+    }
+  ]
+}

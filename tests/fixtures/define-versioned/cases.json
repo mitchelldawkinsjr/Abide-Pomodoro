@@ -1,0 +1,148 @@
+{
+  "description": "Fixture manifest for the M0 versioned data contracts. Every valid fixture must validate against its JSON Schema and the runtime parser; every invalid fixture must be rejected by both. The `code` field names the runtime issue code that must be present.",
+  "cases": [
+    {
+      "contract": "settings",
+      "file": "valid/settings.json",
+      "valid": true,
+      "note": "Non-default artwork selection with product-default durations."
+    },
+    {
+      "contract": "tasks",
+      "file": "valid/tasks.json",
+      "valid": true,
+      "note": "Open task with an estimate, done task without one, resolvable active id."
+    },
+    {
+      "contract": "completedSessions",
+      "file": "valid/completed-sessions.json",
+      "valid": true,
+      "note": "Newest-first focus and break history."
+    },
+    {
+      "contract": "scriptureEntries",
+      "file": "valid/scripture-entries.json",
+      "valid": true,
+      "note": "WEB passages with bundled theme ids."
+    },
+    {
+      "contract": "breathingPreferences",
+      "file": "valid/breathing-preferences.json",
+      "valid": true,
+      "note": "Non-default pacing within contract bounds."
+    },
+    {
+      "contract": "artworkManifest",
+      "file": "valid/artwork-manifest.json",
+      "valid": true,
+      "note": "Both bundled artworks with provenance and repo-relative asset paths."
+    },
+    {
+      "contract": "artworkJourneyProgress",
+      "file": "valid/artwork-journey-progress.json",
+      "valid": true,
+      "note": "Committed plus pending segments."
+    },
+    {
+      "contract": "settings",
+      "file": "invalid/settings-unsupported-version.json",
+      "valid": false,
+      "code": "unsupported_schema_version",
+      "note": "Future version must be rejected, never silently coerced."
+    },
+    {
+      "contract": "settings",
+      "file": "invalid/settings-missing-durations.json",
+      "valid": false,
+      "code": "missing_field",
+      "note": "Required nested group omitted."
+    },
+    {
+      "contract": "settings",
+      "file": "invalid/settings-out-of-range.json",
+      "valid": false,
+      "code": "out_of_range",
+      "note": "focusMinutes below the minimum."
+    },
+    {
+      "contract": "settings",
+      "file": "invalid/settings-not-an-object.json",
+      "valid": false,
+      "code": "not_an_object",
+      "note": "Top-level document is an array."
+    },
+    {
+      "contract": "tasks",
+      "file": "invalid/tasks-duplicate-id.json",
+      "valid": false,
+      "schemaValid": true,
+      "code": "duplicate_id",
+      "note": "Two tasks share an id; uniqueness of a nested property is enforced by the runtime parser."
+    },
+    {
+      "contract": "tasks",
+      "file": "invalid/tasks-unexpected-field.json",
+      "valid": false,
+      "code": "unexpected_field",
+      "note": "Adding a field without a version bump is rejected."
+    },
+    {
+      "contract": "tasks",
+      "file": "invalid/tasks-unresolved-active.json",
+      "valid": false,
+      "schemaValid": true,
+      "code": "unresolved_reference",
+      "note": "activeTaskId points at a task that is not present; cross-field references are enforced by the runtime parser."
+    },
+    {
+      "contract": "completedSessions",
+      "file": "invalid/completed-sessions-elapsed-over-planned.json",
+      "valid": false,
+      "schemaValid": true,
+      "code": "out_of_range",
+      "note": "elapsedSeconds exceeds plannedSeconds; cross-field bounds are enforced by the runtime parser."
+    },
+    {
+      "contract": "completedSessions",
+      "file": "invalid/completed-sessions-bad-outcome.json",
+      "valid": false,
+      "code": "invalid_value",
+      "note": "Unknown completion outcome."
+    },
+    {
+      "contract": "scriptureEntries",
+      "file": "invalid/scripture-entries-bad-theme.json",
+      "valid": false,
+      "code": "invalid_value",
+      "note": "Theme outside the bundled set."
+    },
+    {
+      "contract": "breathingPreferences",
+      "file": "invalid/breathing-preferences-non-integer.json",
+      "valid": false,
+      "code": "invalid_type",
+      "note": "Phase length must be whole seconds."
+    },
+    {
+      "contract": "artworkManifest",
+      "file": "invalid/artwork-manifest-bad-segment-count.json",
+      "valid": false,
+      "code": "out_of_range",
+      "note": "An artwork needs at least one reveal segment."
+    },
+    {
+      "contract": "artworkManifest",
+      "file": "invalid/artwork-manifest-bad-source-path.json",
+      "valid": false,
+      "code": "invalid_value",
+      "note": "Source path must be repo-relative under the artwork folders."
+    },
+    {
+      "contract": "artworkJourneyProgress",
+      "file": "invalid/artwork-journey-progress-negative.json",
+      "valid": false,
+      "code": "out_of_range",
+      "note": "Segments cannot be negative."
+    }
+  ]
+}
