@@ -1,0 +1,737 @@
+{
+  "contractId": "abide.timer",
+  "version": 1,
+  "requiredPhases": [
+    "idle",
+    "ready",
+    "focus",
+    "shortBreak",
+    "longBreak",
+    "paused"
+  ],
+  "phases": [
+    {
+      "id": "idle",
+      "label": "Idle",
+      "category": "resting",
+      "requiresDeadline": false,
+      "requiresSessionId": false,
+      "countsDown": false,
+      "completionReason": null
+    },
+    {
+      "id": "ready",
+      "label": "Ready",
+      "category": "resting",
+      "requiresDeadline": false,
+      "requiresSessionId": false,
+      "countsDown": false,
+      "completionReason": null
+    },
+    {
+      "id": "focus",
+      "label": "Focus",
+      "category": "running",
+      "requiresDeadline": true,
+      "requiresSessionId": true,
+      "countsDown": true,
+      "completionReason": "focus-elapsed"
+    },
+    {
+      "id": "shortBreak",
+      "label": "Short break",
+      "category": "running",
+      "requiresDeadline": true,
+      "requiresSessionId": true,
+      "countsDown": true,
+      "completionReason": "short-break-elapsed"
+    },
+    {
+      "id": "longBreak",
+      "label": "Long break",
+      "category": "running",
+      "requiresDeadline": true,
+      "requiresSessionId": true,
+      "countsDown": true,
+      "completionReason": "long-break-elapsed"
+    },
+    {
+      "id": "paused",
+      "label": "Paused",
+      "category": "paused",
+      "requiresDeadline": true,
+      "requiresSessionId": true,
+      "countsDown": false,
+      "completionReason": null
+    }
+  ],
+  "transitionCauses": [
+    "start",
+    "pause",
+    "resume",
+    "reset",
+    "skip",
+    "deadline-reached"
+  ],
+  "transitions": [
+    { "from": "idle", "cause": "start", "to": ["ready"] },
+    { "from": "idle", "cause": "reset", "to": ["idle"] },
+    { "from": "ready", "cause": "start", "to": ["focus"] },
+    { "from": "ready", "cause": "reset", "to": ["idle"] },
+    { "from": "focus", "cause": "pause", "to": ["paused"] },
+    { "from": "focus", "cause": "skip", "to": ["shortBreak"] },
+    { "from": "focus", "cause": "reset", "to": ["idle"] },
+    { "from": "focus", "cause": "deadline-reached", "to": ["shortBreak", "longBreak"] },
+    { "from": "shortBreak", "cause": "pause", "to": ["paused"] },
+    { "from": "shortBreak", "cause": "skip", "to": ["ready"] },
+    { "from": "shortBreak", "cause": "reset", "to": ["idle"] },
+    { "from": "shortBreak", "cause": "deadline-reached", "to": ["ready"] },
+    { "from": "longBreak", "cause": "pause", "to": ["paused"] },
+    { "from": "longBreak", "cause": "skip", "to": ["ready"] },
+    { "from": "longBreak", "cause": "reset", "to": ["idle"] },
+    { "from": "longBreak", "cause": "deadline-reached", "to": ["ready"] },
+    { "from": "paused", "cause": "resume", "to": ["focus", "shortBreak", "longBreak"] },
+    { "from": "paused", "cause": "skip", "to": ["shortBreak", "ready"] },
+    { "from": "paused", "cause": "reset", "to": ["idle"] }
+  ],
+  "completionReasons": [
+    { "reason": "focus-elapsed", "completedPhaseId": "focus" },
+    { "reason": "short-break-elapsed", "completedPhaseId": "shortBreak" },
+    { "reason": "long-break-elapsed", "completedPhaseId": "longBreak" }
+  ],
+  "validStates": [
+    {
+      "phaseId": "idle",
+      "deadline": { "kind": "none" },
+      "pausedFromPhaseId": null,
+      "sessionId": "",
+      "completedFocusInJourney": 0,
+      "creditedCompletions": []
+    },
+    {
+      "phaseId": "ready",
+      "deadline": { "kind": "none" },
+      "pausedFromPhaseId": null,
+      "sessionId": "sess-ready-01",
+      "completedFocusInJourney": 3,
+      "creditedCompletions": ["focus-elapsed", "short-break-elapsed"]
+    },
+    {
+      "phaseId": "focus",
+      "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+      "pausedFromPhaseId": null,
+      "sessionId": "sess-focus-01",
+      "completedFocusInJourney": 2,
+      "creditedCompletions": []
+    },
+    {
+      "phaseId": "shortBreak",
+      "deadline": { "kind": "scheduled", "epochMs": 1750001800000 },
+      "pausedFromPhaseId": null,
+      "sessionId": "sess-focus-01",
+      "completedFocusInJourney": 3,
+      "creditedCompletions": ["focus-elapsed"]
+    },
+    {
+      "phaseId": "longBreak",
+      "deadline": { "kind": "scheduled", "epochMs": 1750002700000 },
+      "pausedFromPhaseId": null,
+      "sessionId": "sess-focus-01",
+      "completedFocusInJourney": 4,
+      "creditedCompletions": ["focus-elapsed", "short-break-elapsed"]
+    },
+    {
+      "phaseId": "paused",
+      "deadline": { "kind": "scheduled", "epochMs": 1750001200000 },
+      "pausedFromPhaseId": "focus",
+      "sessionId": "sess-focus-01",
+      "completedFocusInJourney": 2,
+      "creditedCompletions": []
+    }
+  ],
+  "invalidStates": [
+    {
+      "name": "unknown phase id",
+      "expectedErrorPath": "phaseId",
+      "state": {
+        "phaseId": "break",
+        "deadline": { "kind": "none" },
+        "pausedFromPhaseId": null,
+        "sessionId": "",
+        "completedFocusInJourney": 0,
+        "creditedCompletions": []
+      }
+    },
+    {
+      "name": "idle must not carry a deadline",
+      "expectedErrorPath": "deadline",
+      "state": {
+        "phaseId": "idle",
+        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "pausedFromPhaseId": null,
+        "sessionId": "",
+        "completedFocusInJourney": 0,
+        "creditedCompletions": []
+      }
+    },
+    {
+      "name": "focus requires a deadline",
+      "expectedErrorPath": "deadline",
+      "state": {
+        "phaseId": "focus",
+        "deadline": { "kind": "none" },
+        "pausedFromPhaseId": null,
+        "sessionId": "sess-focus-01",
+        "completedFocusInJourney": 0,
+        "creditedCompletions": []
+      }
+    },
+    {
+      "name": "paused requires an origin phase",
+      "expectedErrorPath": "pausedFromPhaseId",
+      "state": {
+        "phaseId": "paused",
+        "deadline": { "kind": "scheduled", "epochMs": 1750001200000 },
+        "pausedFromPhaseId": null,
+        "sessionId": "sess-focus-01",
+        "completedFocusInJourney": 0,
+        "creditedCompletions": []
+      }
+    },
+    {
+      "name": "running phase must not set an origin phase",
+      "expectedErrorPath": "pausedFromPhaseId",
+      "state": {
+        "phaseId": "focus",
+        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "pausedFromPhaseId": "focus",
+        "sessionId": "sess-focus-01",
+        "completedFocusInJourney": 0,
+        "creditedCompletions": []
+      }
+    },
+    {
+      "name": "journey count must be non-negative",
+      "expectedErrorPath": "completedFocusInJourney",
+      "state": {
+        "phaseId": "ready",
+        "deadline": { "kind": "none" },
+        "pausedFromPhaseId": null,
+        "sessionId": "sess-ready-01",
+        "completedFocusInJourney": -1,
+        "creditedCompletions": []
+      }
+    },
+    {
+      "name": "completion credit is idempotent",
+      "expectedErrorPath": "creditedCompletions[1]",
+      "state": {
+        "phaseId": "ready",
+        "deadline": { "kind": "none" },
+        "pausedFromPhaseId": null,
+        "sessionId": "sess-ready-01",
+        "completedFocusInJourney": 1,
+        "creditedCompletions": ["focus-elapsed", "focus-elapsed"]
+      }
+    },
+    {
+      "name": "skipping is not a completion reason",
+      "expectedErrorPath": "creditedCompletions[0]",
+      "state": {
+        "phaseId": "ready",
+        "deadline": { "kind": "none" },
+        "pausedFromPhaseId": null,
+        "sessionId": "sess-ready-01",
+        "completedFocusInJourney": 1,
+        "creditedCompletions": ["skip"]
+      }
+    },
+    {
+      "name": "running phase needs a session id",
+      "expectedErrorPath": "sessionId",
+      "state": {
+        "phaseId": "focus",
+        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "pausedFromPhaseId": null,
+        "sessionId": "",
+        "completedFocusInJourney": 0,
+        "creditedCompletions": []
+      }
+    },
+    {
+      "name": "unknown deadline kind",
+      "expectedErrorPath": "deadline.kind",
+      "state": {
+        "phaseId": "focus",
+        "deadline": { "kind": "later" },
+        "pausedFromPhaseId": null,
+        "sessionId": "sess-focus-01",
+        "completedFocusInJourney": 0,
+        "creditedCompletions": []
+      }
+    },
+    {
+      "name": "deadline must be an object",
+      "expectedErrorPath": "deadline",
+      "state": {
+        "phaseId": "focus",
+        "deadline": 42,
+        "pausedFromPhaseId": null,
+        "sessionId": "sess-focus-01",
+        "completedFocusInJourney": 0,
+        "creditedCompletions": []
+      }
+    }
+  ],
+  "validCompletions": [
+    {
+      "type": "timer/completion",
+      "reason": "focus-elapsed",
+      "completedPhaseId": "focus",
+      "sessionId": "sess-focus-01",
+      "completedAt": 1750001500000,
+      "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+      "taskId": "task-01"
+    },
+    {
+      "type": "timer/completion",
+      "reason": "short-break-elapsed",
+      "completedPhaseId": "shortBreak",
+      "sessionId": "sess-focus-01",
+      "completedAt": 1750001800000,
+      "deadline": { "kind": "scheduled", "epochMs": 1750001800000 },
+      "taskId": null
+    },
+    {
+      "type": "timer/completion",
+      "reason": "long-break-elapsed",
+      "completedPhaseId": "longBreak",
+      "sessionId": "sess-focus-01",
+      "completedAt": 1750002700000,
+      "deadline": { "kind": "scheduled", "epochMs": 1750002700000 },
+      "taskId": null
+    }
+  ],
+  "invalidCompletions": [
+    {
+      "name": "reason must match the completed phase",
+      "expectedErrorPath": "reason",
+      "completion": {
+        "type": "timer/completion",
+        "reason": "focus-elapsed",
+        "completedPhaseId": "shortBreak",
+        "sessionId": "sess-focus-01",
+        "completedAt": 1750001800000,
+        "deadline": { "kind": "scheduled", "epochMs": 1750001800000 },
+        "taskId": null
+      }
+    },
+    {
+      "name": "skip is not a completion reason",
+      "expectedErrorPath": "reason",
+      "completion": {
+        "type": "timer/completion",
+        "reason": "skipped",
+        "completedPhaseId": "focus",
+        "sessionId": "sess-focus-01",
+        "completedAt": 1750001500000,
+        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "taskId": null
+      }
+    },
+    {
+      "name": "completion needs the elapsed deadline",
+      "expectedErrorPath": "deadline",
+      "completion": {
+        "type": "timer/completion",
+        "reason": "focus-elapsed",
+        "completedPhaseId": "focus",
+        "sessionId": "sess-focus-01",
+        "completedAt": 1750001500000,
+        "deadline": { "kind": "none" },
+        "taskId": null
+      }
+    },
+    {
+      "name": "completion cannot precede its deadline",
+      "expectedErrorPath": "completedAt",
+      "completion": {
+        "type": "timer/completion",
+        "reason": "focus-elapsed",
+        "completedPhaseId": "focus",
+        "sessionId": "sess-focus-01",
+        "completedAt": 1749999999999,
+        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "taskId": null
+      }
+    },
+    {
+      "name": "completion needs a session id",
+      "expectedErrorPath": "sessionId",
+      "completion": {
+        "type": "timer/completion",
+        "reason": "focus-elapsed",
+        "completedPhaseId": "focus",
+        "sessionId": "",
+        "completedAt": 1750001500000,
+        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "taskId": null
+      }
+    },
+    {
+      "name": "event type is required",
+      "expectedErrorPath": "type",
+      "completion": {
+        "type": "timer/transition",
+        "reason": "focus-elapsed",
+        "completedPhaseId": "focus",
+        "sessionId": "sess-focus-01",
+        "completedAt": 1750001500000,
+        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "taskId": null
+      }
+    }
+  ],
+  "validTransitions": [
+    {
+      "type": "timer/transition",
+      "cause": "start",
+      "fromPhaseId": "idle",
+      "toPhaseId": "ready",
+      "at": 1750000000000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "none" },
+      "toDeadline": { "kind": "none" },
+      "completion": null
+    },
+    {
+      "type": "timer/transition",
+      "cause": "start",
+      "fromPhaseId": "ready",
+      "toPhaseId": "focus",
+      "at": 1750000000000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "none" },
+      "toDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+      "completion": null
+    },
+    {
+      "type": "timer/transition",
+      "cause": "pause",
+      "fromPhaseId": "focus",
+      "toPhaseId": "paused",
+      "at": 1750000300000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+      "toDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+      "completion": null
+    },
+    {
+      "type": "timer/transition",
+      "cause": "resume",
+      "fromPhaseId": "paused",
+      "toPhaseId": "focus",
+      "at": 1750000400000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "scheduled", "epochMs": 1750001600000 },
+      "toDeadline": { "kind": "scheduled", "epochMs": 1750001600000 },
+      "completion": null
+    },
+    {
+      "type": "timer/transition",
+      "cause": "deadline-reached",
+      "fromPhaseId": "focus",
+      "toPhaseId": "shortBreak",
+      "at": 1750001500000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+      "toDeadline": { "kind": "scheduled", "epochMs": 1750001800000 },
+      "completion": {
+        "type": "timer/completion",
+        "reason": "focus-elapsed",
+        "completedPhaseId": "focus",
+        "sessionId": "sess-focus-01",
+        "completedAt": 1750001500000,
+        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "taskId": "task-01"
+      }
+    },
+    {
+      "type": "timer/transition",
+      "cause": "deadline-reached",
+      "fromPhaseId": "focus",
+      "toPhaseId": "longBreak",
+      "at": 1750001500000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+      "toDeadline": { "kind": "scheduled", "epochMs": 1750002400000 },
+      "completion": {
+        "type": "timer/completion",
+        "reason": "focus-elapsed",
+        "completedPhaseId": "focus",
+        "sessionId": "sess-focus-01",
+        "completedAt": 1750001500000,
+        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "taskId": null
+      }
+    },
+    {
+      "type": "timer/transition",
+      "cause": "deadline-reached",
+      "fromPhaseId": "shortBreak",
+      "toPhaseId": "ready",
+      "at": 1750001800000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "scheduled", "epochMs": 1750001800000 },
+      "toDeadline": { "kind": "none" },
+      "completion": {
+        "type": "timer/completion",
+        "reason": "short-break-elapsed",
+        "completedPhaseId": "shortBreak",
+        "sessionId": "sess-focus-01",
+        "completedAt": 1750001800000,
+        "deadline": { "kind": "scheduled", "epochMs": 1750001800000 },
+        "taskId": null
+      }
+    },
+    {
+      "type": "timer/transition",
+      "cause": "deadline-reached",
+      "fromPhaseId": "longBreak",
+      "toPhaseId": "ready",
+      "at": 1750002700000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "scheduled", "epochMs": 1750002700000 },
+      "toDeadline": { "kind": "none" },
+      "completion": {
+        "type": "timer/completion",
+        "reason": "long-break-elapsed",
+        "completedPhaseId": "longBreak",
+        "sessionId": "sess-focus-01",
+        "completedAt": 1750002700000,
+        "deadline": { "kind": "scheduled", "epochMs": 1750002700000 },
+        "taskId": null
+      }
+    },
+    {
+      "type": "timer/transition",
+      "cause": "skip",
+      "fromPhaseId": "focus",
+      "toPhaseId": "shortBreak",
+      "at": 1750000300000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+      "toDeadline": { "kind": "scheduled", "epochMs": 1750001800000 },
+      "completion": null
+    },
+    {
+      "type": "timer/transition",
+      "cause": "skip",
+      "fromPhaseId": "paused",
+      "toPhaseId": "ready",
+      "at": 1750000300000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+      "toDeadline": { "kind": "none" },
+      "completion": null
+    },
+    {
+      "type": "timer/transition",
+      "cause": "reset",
+      "fromPhaseId": "longBreak",
+      "toPhaseId": "idle",
+      "at": 1750002000000,
+      "sessionId": "sess-focus-01",
+      "fromDeadline": { "kind": "scheduled", "epochMs": 1750002700000 },
+      "toDeadline": { "kind": "none" },
+      "completion": null
+    },
+    {
+      "type": "timer/transition",
+      "cause": "reset",
+      "fromPhaseId": "idle",
+      "toPhaseId": "idle",
+      "at": 1750002000000,
+      "sessionId": "",
+      "fromDeadline": { "kind": "none" },
+      "toDeadline": { "kind": "none" },
+      "completion": null
+    }
+  ],
+  "invalidTransitions": [
+    {
+      "name": "idle cannot start focus directly",
+      "expectedErrorPath": "toPhaseId",
+      "transition": {
+        "type": "timer/transition",
+        "cause": "start",
+        "fromPhaseId": "idle",
+        "toPhaseId": "focus",
+        "at": 1750000000000,
+        "sessionId": "sess-focus-01",
+        "fromDeadline": { "kind": "none" },
+        "toDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "completion": null
+      }
+    },
+    {
+      "name": "focus cannot resume",
+      "expectedErrorPath": "toPhaseId",
+      "transition": {
+        "type": "timer/transition",
+        "cause": "resume",
+        "fromPhaseId": "focus",
+        "toPhaseId": "paused",
+        "at": 1750000300000,
+        "sessionId": "sess-focus-01",
+        "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "toDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "completion": null
+      }
+    },
+    {
+      "name": "deadline-reached must emit a completion",
+      "expectedErrorPath": "completion",
+      "transition": {
+        "type": "timer/transition",
+        "cause": "deadline-reached",
+        "fromPhaseId": "focus",
+        "toPhaseId": "shortBreak",
+        "at": 1750001500000,
+        "sessionId": "sess-focus-01",
+        "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "toDeadline": { "kind": "scheduled", "epochMs": 1750001800000 },
+        "completion": null
+      }
+    },
+    {
+      "name": "pause must not emit a completion",
+      "expectedErrorPath": "completion",
+      "transition": {
+        "type": "timer/transition",
+        "cause": "pause",
+        "fromPhaseId": "focus",
+        "toPhaseId": "paused",
+        "at": 1750000300000,
+        "sessionId": "sess-focus-01",
+        "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "toDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "completion": {
+          "type": "timer/completion",
+          "reason": "focus-elapsed",
+          "completedPhaseId": "focus",
+          "sessionId": "sess-focus-01",
+          "completedAt": 1750000300000,
+          "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+          "taskId": null
+        }
+      }
+    },
+    {
+      "name": "completion phase must match the source phase",
+      "expectedErrorPath": "completion.completedPhaseId",
+      "transition": {
+        "type": "timer/transition",
+        "cause": "deadline-reached",
+        "fromPhaseId": "focus",
+        "toPhaseId": "shortBreak",
+        "at": 1750001500000,
+        "sessionId": "sess-focus-01",
+        "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "toDeadline": { "kind": "scheduled", "epochMs": 1750001800000 },
+        "completion": {
+          "type": "timer/completion",
+          "reason": "short-break-elapsed",
+          "completedPhaseId": "shortBreak",
+          "sessionId": "sess-focus-01",
+          "completedAt": 1750001500000,
+          "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+          "taskId": null
+        }
+      }
+    },
+    {
+      "name": "target deadline must match the target phase",
+      "expectedErrorPath": "toDeadline",
+      "transition": {
+        "type": "timer/transition",
+        "cause": "start",
+        "fromPhaseId": "idle",
+        "toPhaseId": "ready",
+        "at": 1750000000000,
+        "sessionId": "sess-focus-01",
+        "fromDeadline": { "kind": "none" },
+        "toDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "completion": null
+      }
+    },
+    {
+      "name": "unknown transition cause",
+      "expectedErrorPath": "cause",
+      "transition": {
+        "type": "timer/transition",
+        "cause": "tick",
+        "fromPhaseId": "focus",
+        "toPhaseId": "focus",
+        "at": 1750000300000,
+        "sessionId": "sess-focus-01",
+        "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "toDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "completion": null
+      }
+    },
+    {
+      "name": "deadline-reached cannot stay in the same phase",
+      "expectedErrorPath": "toPhaseId",
+      "transition": {
+        "type": "timer/transition",
+        "cause": "deadline-reached",
+        "fromPhaseId": "focus",
+        "toPhaseId": "focus",
+        "at": 1750001500000,
+        "sessionId": "sess-focus-01",
+        "fromDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "toDeadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+        "completion": {
+          "type": "timer/completion",
+          "reason": "focus-elapsed",
+          "completedPhaseId": "focus",
+          "sessionId": "sess-focus-01",
+          "completedAt": 1750001500000,
+          "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
+          "taskId": null
+        }
+      }
+    }
+  ],
+  "deadlineCases": [
+    {
+      "name": "no deadline",
+      "deadline": { "kind": "none" },
+      "nowMs": 1000,
+      "remainingMs": null,
+      "reached": false
+    },
+    {
+      "name": "deadline in the future",
+      "deadline": { "kind": "scheduled", "epochMs": 5000 },
+      "nowMs": 1000,
+      "remainingMs": 4000,
+      "reached": false
+    },
+    {
+      "name": "deadline exactly reached",
+      "deadline": { "kind": "scheduled", "epochMs": 1000 },
+      "nowMs": 1000,
+      "remainingMs": 0,
+      "reached": true
+    },
+    {
+      "name": "deadline in the past clamps at zero",
+      "deadline": { "kind": "scheduled", "epochMs": 500 },
+      "nowMs": 1000,
+      "remainingMs": 0,
+      "reached": true
+    }
+  ]
+}
