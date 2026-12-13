@@ -19,9 +19,14 @@ import {
 const adapter = createIndexedDbAdapter()
 
 const loaded: IndexedDbReadResult = await adapter.read()
+// `recovered` keeps the UI usable; it is not the user's saved data.
 const state: PersistedAppState = loaded.ok ? loaded.data : loaded.recovered
 
-await adapter.write(state)
+const saved = await adapter.write(state)
+if (!saved.ok && saved.error === 'conflict') {
+  // A stored record exists that was never read: reload, do not retry the write.
+  await adapter.read()
+}
 
 const result = await adapter.commitCompletion({
   event: { kind: 'focus', sessionId, taskId, completedAt },
@@ -104,7 +109,9 @@ All operations return typed results; expected storage failures do not throw.
 | Failure | Behavior |
 |---|---|
 | Missing app state | `read()` returns `error: 'missing'` plus default `recovered` |
-| Corrupt JSON/validation | `read()` returns `'parse'`/`'validation'`, repairs defaults in place, and returns `recovered` |
+| Corrupt JSON/validation | `read()` returns `'parse'`/`'validation'`, copies the record to `meta`, repairs defaults in place, and returns `recovered` |
+| Stored `state.version` newer than this build | `read()`, `write()` and `commitCompletion` return `'version'`; the record is left untouched |
+| `write()` before any successful load, over an existing record | `error: 'conflict'`, `recoveredInMemory: false`; call `read()` and use its result |
 | IndexedDB unavailable | `read()` returns `'unavailable'` and the last in-memory snapshot |
 | `write()` unavailable | State is retained in memory; result is `recoveredInMemory: true` |
 | Open blocked / timeout | `error: 'blocked'`; `recover()` or the next operation retries |
@@ -116,6 +123,14 @@ successful open flushes the pending snapshot (or pending clear) before serving
 the operation, so the session survives a temporary storage outage. `recover()`
 drops the cached connection; `close()` releases it, and a `versionchange` from
 another tab closes it automatically.
+
+A snapshot queued before the adapter ever loaded is flushed only into an empty
+store. If a record already exists (or is from a newer build), the queued
+snapshot is dropped and the stored record is kept.
+
+Copies of unreadable records accumulate in `meta` under
+`unreadable-app-state` (`{ records: [...] }`) until `clear()`. `clear()` is an
+explicit user reset and deletes stored data of any version.
 
 ## Integration notes
 

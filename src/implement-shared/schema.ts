@@ -25,6 +25,9 @@ export const META_STORE = 'meta'
 /** Key of the singleton record in `APP_STATE_STORE`. */
 export const APP_STATE_RECORD_KEY = 'current'
 
+/** `META_STORE` key holding copies of records that could not be validated. */
+export const UNREADABLE_STATE_RECORD_KEY = 'unreadable-app-state'
+
 /** Added in schema v2 for chronological completion queries. */
 export const COMPLETIONS_BY_COMPLETED_AT_INDEX = 'by-completed-at'
 

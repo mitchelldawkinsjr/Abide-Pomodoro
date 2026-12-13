@@ -11,6 +11,8 @@ import {
   COMPLETIONS_STORE,
   INDEXED_DB_NAME,
   INDEXED_DB_VERSION,
+  META_STORE,
+  UNREADABLE_STATE_RECORD_KEY,
   type StoredAppStateRecord,
 } from './schema.ts'
 import {
@@ -42,6 +44,8 @@ export type IndexedDbFailureCode =
   | 'aborted'
   | 'version'
   | 'invalid'
+  /** A stored record exists that this adapter never read; `read()` first. */
+  | 'conflict'
 
 export type IndexedDbReadError =
   | 'missing'
@@ -347,6 +351,7 @@ type DecodedState =
   | { kind: 'missing' }
   | { kind: 'parse' }
   | { kind: 'validation' }
+  | { kind: 'version' }
 
 function decodeStoredState(record: unknown): DecodedState {
   if (record === undefined || record === null) return { kind: 'missing' }
@@ -362,6 +367,15 @@ function decodeStoredState(record: unknown): DecodedState {
     } catch {
       return { kind: 'parse' }
     }
+  }
+
+  // Written by a newer build: not corrupt, and must not be replaced.
+  if (
+    isRecord(candidate) &&
+    typeof candidate.version === 'number' &&
+    candidate.version > STORAGE_SCHEMA_VERSION
+  ) {
+    return { kind: 'version' }
   }
 
   const state = validatePersistedState(candidate)
@@ -418,20 +432,53 @@ async function readDecodedState(db: IDBDatabase): Promise<DecodedState> {
   }
 }
 
+/**
+ * The only full-state replacement. It inspects the stored record in the same
+ * transaction: a newer version is never replaced, an existing record is only
+ * replaced by an adapter that has loaded it, and an unreadable one is copied
+ * to `meta` first.
+ */
 async function writeStateToDb(
   db: IDBDatabase,
   state: PersistedAppState,
+  loaded: boolean,
 ): Promise<void> {
-  const transaction = db.transaction(APP_STATE_STORE, 'readwrite')
+  const transaction = db.transaction(
+    [APP_STATE_STORE, META_STORE],
+    'readwrite',
+  )
   const done = transactionToPromise(transaction)
   try {
+    const stateStore = transaction.objectStore(APP_STATE_STORE)
+    const existing = await requestToPromise<unknown>(
+      stateStore.get(APP_STATE_RECORD_KEY),
+    )
+    const decoded = decodeStoredState(existing)
+    if (decoded.kind === 'version') {
+      throw new StorageFailure('version', 'Stored state is from a newer build')
+    }
+    if (decoded.kind !== 'missing') {
+      if (!loaded) {
+        throw new StorageFailure('conflict', 'Stored state has not been read')
+      }
+      if (decoded.kind !== 'ok') {
+        const metaStore = transaction.objectStore(META_STORE)
+        const backup = await requestToPromise(
+          metaStore.get(UNREADABLE_STATE_RECORD_KEY) as IDBRequest<
+            { records: unknown[] } | undefined
+          >,
+        )
+        metaStore.put({
+          key: UNREADABLE_STATE_RECORD_KEY,
+          records: [...(backup?.records ?? []), existing],
+        })
+      }
+    }
     const record: StoredAppStateRecord = {
       key: APP_STATE_RECORD_KEY,
       state: cloneState(state),
     }
-    await requestToPromise(
-      transaction.objectStore(APP_STATE_STORE).put(record),
-    )
+    await requestToPromise(stateStore.put(record))
     await done
   } catch (error) {
     done.catch(() => undefined)
@@ -441,9 +488,10 @@ async function writeStateToDb(
 }
 
 async function clearDatabase(db: IDBDatabase): Promise<void> {
-  // Keep `meta` so schema bookkeeping survives a user data reset.
+  // Keep `meta` so schema bookkeeping survives a user data reset, but drop the
+  // copies of unreadable user data held there.
   const transaction = db.transaction(
-    [APP_STATE_STORE, COMPLETIONS_STORE],
+    [APP_STATE_STORE, COMPLETIONS_STORE, META_STORE],
     'readwrite',
   )
   const done = transactionToPromise(transaction)
@@ -451,6 +499,9 @@ async function clearDatabase(db: IDBDatabase): Promise<void> {
     await Promise.all([
       requestToPromise(transaction.objectStore(APP_STATE_STORE).clear()),
       requestToPromise(transaction.objectStore(COMPLETIONS_STORE).clear()),
+      requestToPromise(
+        transaction.objectStore(META_STORE).delete(UNREADABLE_STATE_RECORD_KEY),
+      ),
     ])
     await done
   } catch (error) {
@@ -477,6 +528,8 @@ export class IndexedDbAdapter implements IndexedDbPersistenceAdapter {
   private memoryState: PersistedAppState = createDefaultState()
   private memoryDirty = false
   private pendingClear = false
+  /** True once a stored record may be replaced: we have read or written it. */
+  private loaded = false
 
   constructor(options: IndexedDbAdapterOptions = {}) {
     this.factory = resolveFactory(options.factory)
@@ -523,7 +576,14 @@ export class IndexedDbAdapter implements IndexedDbPersistenceAdapter {
       this.pendingClear = false
     }
     if (this.memoryDirty) {
-      await writeStateToDb(db, this.memoryState)
+      try {
+        await writeStateToDb(db, this.memoryState, this.loaded)
+        this.loaded = true
+      } catch (error) {
+        const { code } = toStorageFailure(error)
+        // Refused snapshots are dropped so the stored record can be loaded.
+        if (code !== 'conflict' && code !== 'version') throw error
+      }
       this.memoryDirty = false
     }
     return db
@@ -537,12 +597,18 @@ export class IndexedDbAdapter implements IndexedDbPersistenceAdapter {
       if (decoded.kind === 'ok') {
         this.memoryState = cloneState(decoded.state)
         this.memoryDirty = false
+        this.loaded = true
         return { ok: true, data: decoded.state, persistent: true }
       }
 
       const recovered = createDefaultState()
       this.memoryState = cloneState(recovered)
       this.memoryDirty = false
+
+      if (decoded.kind === 'version') {
+        return { ok: false, error: 'version', recovered, persistent: false }
+      }
+      this.loaded = true
 
       if (decoded.kind !== 'missing') {
         // Repair corrupt payloads in place so the next read is clean.
@@ -578,13 +644,17 @@ export class IndexedDbAdapter implements IndexedDbPersistenceAdapter {
 
     try {
       const db = await this.ensureDb()
-      await writeStateToDb(db, normalized)
+      await writeStateToDb(db, normalized, this.loaded)
+      this.loaded = true
       this.memoryState = cloneState(normalized)
       this.memoryDirty = false
       this.pendingClear = false
       return { ok: true, persistent: true }
     } catch (error) {
       const failure = toStorageFailure(error)
+      if (failure.code === 'conflict' || failure.code === 'version') {
+        return { ok: false, error: failure.code, recoveredInMemory: false }
+      }
       // Keep the session usable even when the disk is unavailable; the next
       // successful open flushes this snapshot before serving reads.
       this.memoryState = cloneState(normalized)
@@ -664,7 +734,7 @@ export class IndexedDbAdapter implements IndexedDbPersistenceAdapter {
         } else if (decoded.kind !== 'ok') {
           outcome = {
             status: 'error',
-            error: 'validation',
+            error: decoded.kind === 'version' ? 'version' : 'validation',
             state: createDefaultState(),
             message: 'Stored app state could not be validated',
           }
