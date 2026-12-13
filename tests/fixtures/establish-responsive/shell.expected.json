@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "requiredFiles": [
+    "src/establish-responsive/tokens.ts",
+    "src/establish-responsive/tokens.css",
+    "src/establish-responsive/preferences.ts",
+    "src/establish-responsive/PreferencesContext.ts",
+    "src/establish-responsive/PreferencesProvider.tsx",
+    "src/establish-responsive/useMediaQuery.ts",
+    "src/establish-responsive/useReducedMotion.ts",
+    "src/establish-responsive/AppShell.tsx",
+    "src/establish-responsive/shell.css",
+    "src/establish-responsive/index.ts",
+    "src/establish-responsive/controls/Button.tsx",
+    "src/establish-responsive/controls/IconButton.tsx",
+    "src/establish-responsive/controls/SegmentedControl.tsx",
+    "src/establish-responsive/controls/ShellPreferences.tsx",
+    "src/establish-responsive/controls/VisuallyHidden.tsx",
+    "src/establish-responsive/tokens.test.ts",
+    "src/establish-responsive/preferences.test.ts",
+    "src/establish-responsive/AppShell.test.tsx",
+    "src/establish-responsive/controls/controls.test.tsx",
+    "docs/contracts/ESTABLISH-RESPONSIVE.md"
+  ],
+  "entryPointExports": [
+    "AppShell",
+    "PreferencesProvider",
+    "ShellPreferences",
+    "Button",
+    "IconButton",
+    "SegmentedControl",
+    "VisuallyHidden",
+    "usePreferences",
+    "useReducedMotion"
+  ],
+  "shellMarkup": [
+    "skip-link",
+    "mainId",
+    "id={mainId}",
+    "tabIndex={-1}",
+    "<header",
+    "<nav",
+    "aria-label={navLabel}",
+    "<main",
+    "<footer"
+  ],
+  "controlMarkup": {
+    "src/establish-responsive/controls/Button.tsx": [
+      "type = 'button'",
+      "er-btn",
+      "ButtonHTMLAttributes"
+    ],
+    "src/establish-responsive/controls/IconButton.tsx": [
+      "aria-label={label}",
+      "aria-hidden=\"true\"",
+      "er-btn--icon"
+    ],
+    "src/establish-responsive/controls/SegmentedControl.tsx": [
+      "<fieldset",
+      "<legend",
+      "type=\"radio\"",
+      "aria-describedby"
+    ],
+    "src/establish-responsive/controls/ShellPreferences.tsx": [
+      "aria-labelledby",
+      "name={`${controlId}-theme`}",
+      "name={`${controlId}-motion`}"
+    ]
+  },
+  "cssRequirements": {
+    "src/establish-responsive/shell.css": [
+      ".er-shell__skip-link",
+      "transform: translateY(calc(-100%",
+      "overflow-x: auto",
+      "flex-wrap: wrap",
+      "min-block-size: var(--er-control-min-size)",
+      ".er-btn:disabled",
+      "outline: var(--er-focus-ring-width) solid var(--er-color-focus-ring)",
+      "@media (min-width: 40rem)",
+      "@media (min-width: 64rem)",
+      "@media (min-width: 80rem)",
+      "@media (forced-colors: active)",
+      "@media (prefers-reduced-motion: reduce)"
+    ],
+    "src/establish-responsive/tokens.css": [
+      "@media (prefers-reduced-motion: reduce)",
+      "[data-motion='reduce']",
+      "[data-theme='calm-dark']",
+      "[data-theme='high-contrast']"
+    ]
+  },
+  "docsSections": [
+    "## Purpose",
+    "## Public API",
+    "## Token contract",
+    "## Responsive shell",
+    "## Accessible controls",
+    "## Theme and motion behavior",
+    "## Wiring checklist (owned by the wiring stream)",
+    "## Versioning and change policy",
+    "## Verification"
+  ]
+}
