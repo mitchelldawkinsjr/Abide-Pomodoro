@@ -1,0 +1,8 @@
+{
+  "paths": [
+    "src/lib/storage.ts",
+    "src/implement-shared/validation.ts",
+    "src/lib/storage.test.ts"
+  ],
+  "reason": "F-001 needs paused time persisted explicitly (e.g. TimerSessionState.pausedRemainingMs). The localStorage validator (src/lib/storage.ts) and the IndexedDB validator (src/implement-shared/validation.ts) rebuild timer field by field and drop unknown fields, so a fix limited to contracts.ts and pomodoroState.ts loses the value on reload. Both need to pass it through and require it for paused state, with a rule for already-persisted paused states that lack it. storage.test.ts is for the reload regression. F-002 fits the current scope but depends on the final paused shape."
+}
