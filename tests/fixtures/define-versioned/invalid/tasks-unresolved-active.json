@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "task-1",
+      "title": "Only task",
+      "estimatedFocusSessions": null,
+      "completedFocusSessions": 0,
+      "isDone": false,
+      "createdAt": 1762900000000,
+      "updatedAt": 1762900000000
+    }
+  ],
+  "activeTaskId": "task-missing"
+}

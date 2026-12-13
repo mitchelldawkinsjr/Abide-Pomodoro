@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "sessions": [
+    {
+      "id": "session-mlq3kc-6w5v4u",
+      "kind": "focus",
+      "outcome": "completed",
+      "startedAt": 1762900225000,
+      "endedAt": 1762901725000,
+      "plannedSeconds": 1500,
+      "elapsedSeconds": 1500,
+      "taskId": null,
+      "artworkId": null
+    },
+    {
+      "id": "session-mlq3kc-6w5v4u",
+      "kind": "focus",
+      "outcome": "completed",
+      "startedAt": 1762900225000,
+      "endedAt": 1762901725000,
+      "plannedSeconds": 1500,
+      "elapsedSeconds": 1500,
+      "taskId": null,
+      "artworkId": null
+    }
+  ]
+}
