@@ -1,0 +1,13 @@
+{
+  "$comment": "Fixtures for dependency-cycle detection in src/establish-modular/boundaries.ts.",
+  "acyclic": [
+    { "id": "shell", "dependsOn": ["timer", "tasks"] },
+    { "id": "timer", "dependsOn": [] },
+    { "id": "tasks", "dependsOn": [] }
+  ],
+  "cyclic": [
+    { "id": "timer", "dependsOn": ["artwork"] },
+    { "id": "artwork", "dependsOn": ["timer"] }
+  ],
+  "expectedCycle": ["timer", "artwork"]
+}
