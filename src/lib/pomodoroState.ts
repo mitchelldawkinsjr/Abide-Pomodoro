@@ -49,6 +49,7 @@ export function getRunningPhase(timer: TimerSessionState): RunningTimerPhase | n
 
 /** Remaining ms until the current interval ends (0 when not counting). */
 export function getRemainingMs(timer: TimerSessionState, now: number): number {
+  if (timer.phase === 'paused') return timer.pausedRemainingMs ?? 0
   if (timer.deadlineAt === null) return 0
   return Math.max(0, timer.deadlineAt - now)
 }
@@ -258,28 +259,28 @@ export function reduceTimer(
     case 'pause': {
       const running = getRunningPhase(timer)
       if (!running || timer.deadlineAt === null) return { timer, completions: [] }
-      const remaining = Math.max(0, timer.deadlineAt - now)
       return {
         timer: {
           ...timer,
           phase: 'paused',
           pausedFromPhase: running,
-          deadlineAt: now + remaining,
+          deadlineAt: null,
+          pausedRemainingMs: Math.max(0, timer.deadlineAt - now),
         },
         completions: [],
       }
     }
     case 'resume': {
-      if (timer.phase !== 'paused' || !timer.pausedFromPhase || timer.deadlineAt === null) {
+      const { pausedRemainingMs, ...rest } = timer
+      if (timer.phase !== 'paused' || !timer.pausedFromPhase || pausedRemainingMs === undefined) {
         return { timer, completions: [] }
       }
-      const remaining = Math.max(0, timer.deadlineAt - now)
       return {
         timer: {
-          ...timer,
+          ...rest,
           phase: timer.pausedFromPhase,
           pausedFromPhase: null,
-          deadlineAt: now + remaining,
+          deadlineAt: now + pausedRemainingMs,
         },
         completions: [],
       }

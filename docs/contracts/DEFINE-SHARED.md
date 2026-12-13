@@ -18,13 +18,14 @@ implement against the module rather than defining a parallel timer vocabulary.
 | `focus` | Focus | running | required | required | `focus-elapsed` |
 | `shortBreak` | Short break | running | required | required | `short-break-elapsed` |
 | `longBreak` | Long break | running | required | required | `long-break-elapsed` |
-| `paused` | Paused | paused | required | required | — |
+| `paused` | Paused | paused | none | required | — |
 
 `shortBreak` and `longBreak` are the machine ids for the human labels
 "Short break" and "Long break". They match the application `TimerPhase` union in
 `src/lib/contracts.ts`; the unit test fails at compile time if that union grows
 without this contract. The `paused` phase is an overlay: `pausedFromPhaseId`
-records which running interval will resume.
+records which running interval will resume and `pausedRemainingMs` the time
+left on it.
 
 ## Deadlines
 
@@ -36,11 +37,12 @@ type TimerDeadline =
 
 - Deadlines are **absolute wall-clock milliseconds**, not remaining seconds or
   tick counts. They survive reloads, background tabs, and throttled timers.
-- `idle` and `ready` must have `{ kind: 'none' }`.
-- `focus`, `shortBreak`, `longBreak`, and `paused` must have
+- `idle`, `ready`, and `paused` must have `{ kind: 'none' }`.
+- `focus`, `shortBreak`, and `longBreak` must have
   `{ kind: 'scheduled', epochMs }` with a finite timestamp.
-- A paused state keeps a scheduled deadline representing the resume point; the
-  remaining time is frozen because ticks do not advance a paused interval.
+- A paused state freezes `pausedRemainingMs` (finite, `>= 0`; `null` in every
+  other phase). Resuming schedules `now + pausedRemainingMs`, so time spent
+  paused, including across reloads, is never counted.
 - `remainingMsAt(deadline, nowMs)` returns `null` when there is no deadline and
   otherwise clamps at `0`.
 - `isDeadlineReached(deadline, nowMs)` is inclusive: `nowMs >= epochMs`.
@@ -156,6 +158,7 @@ interface TimerContractState {
   phaseId: TimerPhaseId
   deadline: TimerDeadline
   pausedFromPhaseId: RunningPhaseId | null   // set only while paused
+  pausedRemainingMs: number | null           // set only while paused
   sessionId: string
   completedFocusInJourney: number            // non-negative integer
   creditedCompletions: readonly TimerCompletionReason[]
@@ -169,6 +172,7 @@ Example running state:
   "phaseId": "focus",
   "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
   "pausedFromPhaseId": null,
+  "pausedRemainingMs": null,
   "sessionId": "sess-focus-01",
   "completedFocusInJourney": 2,
   "creditedCompletions": []
@@ -180,8 +184,9 @@ Example paused state:
 ```json
 {
   "phaseId": "paused",
-  "deadline": { "kind": "scheduled", "epochMs": 1750001200000 },
+  "deadline": { "kind": "none" },
   "pausedFromPhaseId": "focus",
+  "pausedRemainingMs": 900000,
   "sessionId": "sess-focus-01",
   "completedFocusInJourney": 2,
   "creditedCompletions": []
@@ -207,9 +212,9 @@ queues. Guards are also exported for lightweight narrowing: `isTimerPhaseId`,
 Validation rejects, among other things:
 
 - unknown phase ids, deadline kinds, transition causes, or completion reasons;
-- deadlines on `idle`/`ready` and missing deadlines on running/paused phases;
-- a `paused` state without `pausedFromPhaseId`, or an origin on a non-paused
-  phase;
+- deadlines on `idle`/`ready`/`paused` and missing deadlines on running phases;
+- a `paused` state without `pausedFromPhaseId` or `pausedRemainingMs`, or either
+  one on a non-paused phase;
 - negative or fractional journey counters, empty required session ids;
 - malformed or duplicate completion credit;
 - illegal transition pairs, missing completions on `deadline-reached`, and
@@ -247,11 +252,17 @@ This module introduces no competing vocabulary. The mapping is:
 | `TimerSessionState.phase` | `TimerContractState.phaseId` |
 | `TimerSessionState.deadlineAt: number \| null` | `TimerDeadline` (`none` / `scheduled`) |
 | `TimerSessionState.pausedFromPhase` | `pausedFromPhaseId` |
+| `TimerSessionState.pausedRemainingMs?` (absent unless paused) | `pausedRemainingMs` (`null` unless paused) |
 | `TimerCompletionKind` | key of `COMPLETION_REASON_BY_PHASE` |
 | `TimerCompletionEvent.kind` | `TimerCompletion.reason` (`focus-elapsed`, …) |
 
 `src/define-shared/timer.test.ts` asserts the phase and completion-kind
 vocabularies stay in lockstep, so a new application phase forces an update here.
+
+Both persistence validators pass paused states through `normalizePausedTimer`.
+A state saved before `pausedRemainingMs` existed keeps what is left of its old
+`deadlineAt`; if that has passed, the interval restarts at full length so no
+unworked time is credited.
 
 ## Verification
 

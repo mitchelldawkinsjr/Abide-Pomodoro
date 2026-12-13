@@ -1,6 +1,7 @@
 import {
   DEFAULT_PERSISTED_STATE,
   STORAGE_SCHEMA_VERSION,
+  normalizePausedTimer,
   type PersistedAppState,
 } from './contracts'
 
@@ -103,19 +104,28 @@ function validatePersistedState(raw: unknown): PersistedAppState | null {
 
   return {
     version: STORAGE_SCHEMA_VERSION,
-    timer: {
-      phase: timer.phase,
-      deadlineAt: timer.deadlineAt,
-      pausedFromPhase:
-        timer.pausedFromPhase === 'focus' ||
-        timer.pausedFromPhase === 'shortBreak' ||
-        timer.pausedFromPhase === 'longBreak'
-          ? timer.pausedFromPhase
-          : null,
-      sessionId: timer.sessionId,
-      completedFocusInJourney: timer.completedFocusInJourney,
-      creditedCompletions: credited,
-    },
+    timer: normalizePausedTimer(
+      {
+        phase: timer.phase,
+        deadlineAt: timer.deadlineAt,
+        pausedFromPhase:
+          timer.pausedFromPhase === 'focus' ||
+          timer.pausedFromPhase === 'shortBreak' ||
+          timer.pausedFromPhase === 'longBreak'
+            ? timer.pausedFromPhase
+            : null,
+        sessionId: timer.sessionId,
+        completedFocusInJourney: timer.completedFocusInJourney,
+        creditedCompletions: credited,
+      },
+      timer.pausedRemainingMs,
+      {
+        focusMinutes: durations.focusMinutes,
+        shortBreakMinutes: durations.shortBreakMinutes,
+        longBreakMinutes: durations.longBreakMinutes,
+        focusSessionsPerJourney: durations.focusSessionsPerJourney,
+      },
+    ),
     tasks: {
       tasks: tasks.tasks as PersistedAppState['tasks']['tasks'],
       activeTaskId: tasks.activeTaskId,

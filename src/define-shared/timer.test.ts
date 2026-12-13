@@ -42,6 +42,7 @@ const FOCUS_STATE = {
   phaseId: 'focus',
   deadline: { kind: 'scheduled', epochMs: 1_750_001_500_000 },
   pausedFromPhaseId: null,
+  pausedRemainingMs: null,
   sessionId: 'sess-test',
   completedFocusInJourney: 1,
   creditedCompletions: [],
@@ -99,7 +100,7 @@ describe('shared timer contracts', () => {
         expect(descriptor.countsDown).toBe(false)
       }
     }
-    expect(TIMER_PHASES.paused.requiresDeadline).toBe(true)
+    expect(TIMER_PHASES.paused.requiresDeadline).toBe(false)
     expect(TIMER_PHASES.paused.completionReason).toBeNull()
     expect(TIMER_PHASES.idle.requiresDeadline).toBe(false)
     expect(TIMER_PHASES.ready.requiresDeadline).toBe(false)
@@ -168,7 +169,9 @@ describe('shared timer contracts', () => {
       validateTimerState({
         ...FOCUS_STATE,
         phaseId: 'paused',
+        deadline: { kind: 'none' },
         pausedFromPhaseId: 'focus',
+        pausedRemainingMs: 60_000,
       }).ok,
     ).toBe(true)
     expect(

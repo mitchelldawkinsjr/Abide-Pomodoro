@@ -44,7 +44,7 @@ export const RUNNING_PHASE_IDS = ['focus', 'shortBreak', 'longBreak'] as const
 
 export type RunningPhaseId = (typeof RUNNING_PHASE_IDS)[number]
 
-/** Phases that hold no runtime deadline. */
+/** Phases with no interval in progress. */
 export const RESTING_PHASE_IDS = ['idle', 'ready'] as const
 
 export type RestingPhaseId = (typeof RESTING_PHASE_IDS)[number]
@@ -88,7 +88,7 @@ export interface TimerPhaseDescriptor {
   /** Human-facing label; not a persistence key. */
   readonly label: string
   readonly category: 'resting' | 'running' | 'paused'
-  /** Running and paused phases must carry a scheduled deadline. */
+  /** Only running phases carry a scheduled deadline. */
   readonly requiresDeadline: boolean
   /** Running and paused phases must carry a non-empty session id. */
   readonly requiresSessionId: boolean
@@ -148,7 +148,7 @@ export const TIMER_PHASES: Readonly<Record<TimerPhaseId, TimerPhaseDescriptor>> 
     id: 'paused',
     label: 'Paused',
     category: 'paused',
-    requiresDeadline: true,
+    requiresDeadline: false,
     requiresSessionId: true,
     countsDown: false,
     completionReason: null,
@@ -158,7 +158,7 @@ export const TIMER_PHASES: Readonly<Record<TimerPhaseId, TimerPhaseDescriptor>> 
 // --- Deadlines -------------------------------------------------------------
 
 /**
- * A deadline is either absent (`idle`/`ready`) or an absolute wall-clock
+ * A deadline is either absent (`idle`/`ready`/`paused`) or an absolute wall-clock
  * millisecond timestamp. Absolute timestamps survive reloads, background tabs,
  * and clock drift better than interval tick counters.
  */
@@ -275,6 +275,8 @@ export interface TimerContractState {
   readonly deadline: TimerDeadline
   /** Set only while `phaseId` is `paused`; the interval that will resume. */
   readonly pausedFromPhaseId: RunningPhaseId | null
+  /** Frozen time left; a number only while `phaseId` is `paused`. */
+  readonly pausedRemainingMs: number | null
   readonly sessionId: string
   readonly completedFocusInJourney: number
   /** Idempotency ledger: each reason may be credited at most once per session. */
@@ -310,6 +312,7 @@ export function createIdleTimerState(): TimerContractState {
     phaseId: 'idle',
     deadline: NO_DEADLINE,
     pausedFromPhaseId: null,
+    pausedRemainingMs: null,
     sessionId: '',
     completedFocusInJourney: 0,
     creditedCompletions: [],
@@ -505,6 +508,22 @@ export function validateTimerState(input: unknown): TimerStateValidation {
     })
   }
 
+  const remainingRaw = input['pausedRemainingMs']
+  const pausedRemainingMs =
+    isFiniteNumber(remainingRaw) && remainingRaw >= 0 ? remainingRaw : null
+  if (phaseId === 'paused' && pausedRemainingMs === null) {
+    errors.push({
+      path: 'pausedRemainingMs',
+      message: 'the paused phase requires a non-negative pausedRemainingMs',
+    })
+  }
+  if (phaseId !== null && phaseId !== 'paused' && remainingRaw !== null) {
+    errors.push({
+      path: 'pausedRemainingMs',
+      message: `phase "${phaseId}" must not set pausedRemainingMs`,
+    })
+  }
+
   const sessionRaw = input['sessionId']
   const sessionId = typeof sessionRaw === 'string' ? sessionRaw : null
   if (sessionId === null) {
@@ -567,6 +586,7 @@ export function validateTimerState(input: unknown): TimerStateValidation {
       phaseId,
       deadline,
       pausedFromPhaseId,
+      pausedRemainingMs,
       sessionId,
       completedFocusInJourney,
       creditedCompletions,
