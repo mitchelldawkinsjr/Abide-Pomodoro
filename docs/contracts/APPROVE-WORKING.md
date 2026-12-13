@@ -1,49 +1,40 @@
 # Working brand approval
 
-- **Status:** Approved
+- **Status:** Draft, awaiting owner approval
 - **Owner:** @mitchelldawkinsjr
-- **Approved:** 2026-12-13
-- **Recorded by:** SEOS workstream H
+- **Approved:** not yet
 - **Source of truth:** `src/approve-working/index.ts` (schema version 1)
 - **Machine-readable snapshot:** `tests/fixtures/approve-working/approval-record.json`
 - **Executable check:** `node tests/approve-working-check.mjs`
 
-This record approves the **working** product name, initial visual direction, and
-V1 MVP scope so feature streams can implement against stable branding and scope
-decisions. Approving this record does **not** finalize public branding. The
+This record **proposes** the working product name, initial visual direction, and
+V1 MVP scope. The owner has not approved them, so feature streams must not treat
+them as settled. Approving this record does **not** finalize public branding. The
 final logo, trademark, marketing site, store listing, and public launch remain
 blocked behind a separate owner sign-off.
 
 The three decision ids are `working-name`, `visual-direction`, and `mvp-scope`.
-Consumers import them from `@/approve-working`; nothing in this gate is a
-contract for the final public brand.
+The record is exported from `@/approve-working`.
 
 ## Owner sign-off
 
-| Field | Value |
-|-------|-------|
-| Approver | `@mitchelldawkinsjr` |
-| Approved | `2026-12-13` |
-| Approval basis | SEOS M0 milestone brief (hub issue #1, work thread #9) |
-| Recorded by | SEOS workstream H implementer |
-| Record status | `approved` |
+None yet. To approve, the owner comments on PR #40 or issue #9, approving all
+three decisions (`working-name`, `visual-direction`, `mvp-scope`) or naming the
+changes wanted. Then, in one change:
 
-The owner approval covers exactly three decisions:
+1. In `src/approve-working/approval.ts`, set `status: 'approved'` and fill
+   `approval` with `approvedBy`, `approvedAt`, `approvedVia` (the permalink to
+   that comment) and `recordedBy`.
+2. Update the snapshot, this document, and the draft-state assertions in
+   `src/approve-working/approval.test.ts` and `tests/approve-working-check.mjs`.
 
-| Decision id | Decision | Outcome |
-|-------------|----------|---------|
-| `working-name` | Working product name and tagline | Approved for working use |
-| `visual-direction` | Initial visual direction and design tokens | Approved for V1 implementation |
-| `mvp-scope` | Capabilities inside and outside V1 | Approved with explicit deferrals |
-
-The validator rejects a record whose status is not `approved`, whose owner or
-date is missing, whose decision ids are incomplete or include an unexpected
-block, or whose public-branding flag has been flipped before the separate owner
-gate.
+The validator rejects an `approved` record whose `approvedVia` is not a comment or
+review permalink in this repository. It cannot tell who wrote the comment, so the
+reviewer must open the link and check the author.
 
 ## D1 — Working product name: `Abide`
 
-| Field | Approved value |
+| Field | Proposed value |
 |-------|----------------|
 | Working name | `Abide` |
 | Tagline | Focus with purpose. Rest in His presence. |
@@ -131,7 +122,7 @@ weight. This direction is implemented through the shared design tokens in
 Feature streams must not silently add an out-of-scope capability. The `timer`,
 `tasks`, `scripture`, `breathing`, `artwork`, `settings`, `persistence`,
 `offline-install`, and `responsive-shell` capabilities are the complete V1
-surface this approval covers.
+surface this proposal covers.
 
 ## Public branding gate
 
@@ -144,8 +135,8 @@ with `public-branding-finalized-before-approval`.
 
 ## Change control
 
-- This approval is version `1` of the working-brand record.
-- Changing the working name, tagline, palette tokens, typography, shape tokens,
+- This is version `1` of the working-brand record.
+- After approval, changing the working name, tagline, palette tokens, typography, shape tokens,
   or any in-scope/out-of-scope item requires owner approval and a single change
   that updates `src/approve-working/approval.ts`, the snapshot, and this
   document together.
@@ -163,7 +154,7 @@ npm run build
 npm run lint
 ```
 
-The executable check verifies the snapshot, owner sign-off, unfinalized public
+The executable check verifies the snapshot, refusal of an unsigned record, unfinalized public
 branding, the shipped shell and PWA metadata, palette/typography/shape agreement
 with `src/index.css`, the in/out MVP boundary, mutation fixtures, and this
 document's coverage. The Vitest suite covers the same invariants at the module

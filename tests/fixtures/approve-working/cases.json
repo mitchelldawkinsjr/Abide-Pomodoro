@@ -1,11 +1,28 @@
 {
-  "description": "Mutation cases for src/approve-working/validate.ts. Each case starts from approval-record.json, applies the listed mutations, and must produce exactly the expected issue codes.",
+  "description": "Mutation cases for src/approve-working/validate.ts. Each case starts from approval-record.json marked approved with the made-up `signoff` below, applies the listed mutations, and must produce exactly the expected issue codes.",
   "base": "approval-record.json",
+  "signoff": {
+    "approvedBy": "@mitchelldawkinsjr",
+    "approvedAt": "2026-12-13",
+    "approvedVia": "https://github.com/mitchelldawkinsjr/Abide-Pomodoro/issues/9#issuecomment-1",
+    "recordedBy": "test fixture, not a real approval"
+  },
   "cases": [
     {
       "name": "valid approved record",
       "mutations": [],
       "expectedCodes": []
+    },
+    {
+      "name": "approval cites the milestone brief instead of an owner comment",
+      "mutations": [
+        {
+          "op": "set",
+          "path": "approval.approvedVia",
+          "value": "SEOS M0 milestone brief (hub issue #1, work thread #9)"
+        }
+      ],
+      "expectedCodes": ["approval-provenance"]
     },
     {
       "name": "public branding finalized before the separate owner gate",

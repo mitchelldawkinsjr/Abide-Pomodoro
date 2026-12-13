@@ -139,6 +139,10 @@ function codesOf(value) {
   )
 }
 
+function approved() {
+  return { ...clone(approval), status: 'approved', approval: { ...cases.signoff } }
+}
+
 function paletteEntry(token) {
   return approval.decisions.visualDirection.palette.find(
     (entry) => entry.token === token,
@@ -208,30 +212,19 @@ check('machine-readable snapshot matches the approval module', () => {
   )
 })
 
-check('canonical approval record passes every validation gate', () => {
-  const issues = validateWorkingBrandApproval(approval, { designTokensCss })
-  assert(
-    issues.length === 0,
-    `expected no issues, received: ${issues.map((issue) => `${issue.code} (${issue.message})`).join('; ')}`,
-  )
+check('draft record is refused only for the missing owner sign-off', () => {
+  assertEqual(approval.status, 'draft', 'status')
+  assertEqual(approval.approval, null, 'approval')
+  assertEqual(codesOf(approval).join(), 'approval-status,approval-missing', 'issues')
 })
 
 // --- Owner sign-off and public-branding gate -------------------------------
 
-check('owner approved the working brand on a valid ISO date', () => {
-  const signoff = approval.approval
-  assertEqual(approval.status, 'approved', 'status')
-  assertEqual(signoff.approvedBy, '@mitchelldawkinsjr', 'approvedBy')
-  assert(
-    /^\d{4}-\d{2}-\d{2}$/.test(signoff.approvedAt),
-    `approvedAt is not YYYY-MM-DD: ${signoff.approvedAt}`,
-  )
-  assert(
-    !Number.isNaN(new Date(`${signoff.approvedAt}T00:00:00.000Z`).getTime()),
-    'approvedAt is not a real date',
-  )
-  assert(signoff.approvedVia.length > 0, 'approvedVia is empty')
-  assert(signoff.recordedBy.length > 0, 'recordedBy is empty')
+check('an approved record must link an owner comment', () => {
+  const record = approved()
+  assertEqual(codesOf(record).join(), '', 'issues with a permalink')
+  record.approval.approvedVia = 'SEOS M0 milestone brief (hub issue #1, work thread #9)'
+  assertEqual(codesOf(record).join(), 'approval-provenance', 'issues without one')
 })
 
 check('public branding is not finalized by this working-brand gate', () => {
@@ -358,7 +351,6 @@ check('MVP scope includes required capabilities and defers post-V1 work', () => 
 
 check('approval guard rejects draft, premature, and incomplete records', () => {
   const draft = clone(approval)
-  draft.status = 'draft'
   let threw = false
   try {
     assertWorkingBrandApproved(draft)
@@ -367,14 +359,14 @@ check('approval guard rejects draft, premature, and incomplete records', () => {
   }
   assert(threw, 'assertWorkingBrandApproved accepted a draft record')
 
-  const premature = clone(approval)
+  const premature = approved()
   premature.publicBranding.finalized = true
   assert(
     codesOf(premature).includes('public-branding-finalized-before-approval'),
     'validator accepted finalized public branding',
   )
 
-  const missing = clone(approval)
+  const missing = approved()
   delete missing.decisions.visualDirection
   assert(
     codesOf(missing).includes('decision-missing:visual-direction'),
@@ -388,7 +380,7 @@ check('mutation fixtures produce exactly the expected issue codes', () => {
     'expected at least six mutation cases',
   )
   for (const testCase of cases.cases) {
-    const record = clone(snapshot)
+    const record = { ...clone(snapshot), status: 'approved', approval: { ...cases.signoff } }
     for (const mutation of testCase.mutations) {
       applyMutation(record, mutation)
     }
@@ -403,14 +395,12 @@ check('mutation fixtures produce exactly the expected issue codes', () => {
 
 // --- Contract document -----------------------------------------------------
 
-check('contract document records the approval, decisions, and scope', () => {
+check('contract document records the proposal, decisions, and scope', () => {
   assert(doc.length > 0, 'contract document is missing')
   const phrases = [
     '# Working brand approval',
-    '**Status:** Approved',
-    `**Owner:** ${approval.approval.approvedBy}`,
-    `**Approved:** ${approval.approval.approvedAt}`,
-    `**Recorded by:** ${approval.approval.recordedBy}`,
+    '**Status:** Draft',
+    '**Approved:** not yet',
     '## Owner sign-off',
     '## D1 — Working product name',
     '## D2 — Initial visual direction',

@@ -23,7 +23,7 @@ export interface ApprovalSignoff {
   readonly approvedBy: string
   /** Calendar date of the owner approval in ISO `YYYY-MM-DD` form. */
   readonly approvedAt: string
-  /** Human-readable provenance for the approval (issue, brief, meeting). */
+  /** Permalink to the owner's issue or PR comment that gave the approval. */
   readonly approvedVia: string
   /** Agent or workstream that transcribed the approval into this record. */
   readonly recordedBy: string
@@ -108,7 +108,8 @@ export interface MvpScopeDecision {
 export interface WorkingBrandApproval {
   readonly schemaVersion: 1
   readonly status: ApprovalStatus
-  readonly approval: ApprovalSignoff
+  /** `null` until the owner signs off. */
+  readonly approval: ApprovalSignoff | null
   readonly publicBranding: PublicBrandingGate
   readonly decisions: {
     readonly workingName: WorkingNameDecision

@@ -13,6 +13,13 @@ import {
   validateWorkingBrandApproval,
 } from './index'
 
+const { signoff } = JSON.parse(
+  readFileSync(
+    resolve(process.cwd(), 'tests/fixtures/approve-working/cases.json'),
+    'utf8',
+  ),
+) as { signoff: Record<string, string> }
+
 const designTokensCss = readFileSync(
   resolve(process.cwd(), 'src/index.css'),
   'utf8',
@@ -40,7 +47,11 @@ interface MutableApproval {
 }
 
 function cloneApproval(): MutableApproval {
-  return structuredClone(WORKING_BRAND_APPROVAL) as unknown as MutableApproval
+  return structuredClone({
+    ...WORKING_BRAND_APPROVAL,
+    status: 'approved',
+    approval: signoff,
+  }) as unknown as MutableApproval
 }
 
 function issueCodes(value: unknown): string[] {
@@ -50,7 +61,7 @@ function issueCodes(value: unknown): string[] {
 }
 
 describe('working brand approval', () => {
-  it('approves the working name and shipped tagline', () => {
+  it('proposes the working name and shipped tagline', () => {
     expect(WORKING_BRAND_APPROVAL.decisions.workingName.name).toBe('Abide')
     expect(WORKING_BRAND_APPROVAL.decisions.workingName.tagline).toBe(
       'Focus with purpose. Rest in His presence.',
@@ -59,22 +70,22 @@ describe('working brand approval', () => {
 
   it('contains exactly the three required decisions', () => {
     expect(WORKING_BRAND_APPROVAL.schemaVersion).toBe(1)
-    expect(WORKING_BRAND_APPROVAL.status).toBe('approved')
+    expect(WORKING_BRAND_APPROVAL.status).toBe('draft')
     const ids = Object.values(WORKING_BRAND_APPROVAL.decisions).map(
       (decision) => decision.id,
     )
     expect(ids).toEqual(['working-name', 'visual-direction', 'mvp-scope'])
   })
 
-  it('passes every structural and design-token gate', () => {
-    expect(
-      validateWorkingBrandApproval(WORKING_BRAND_APPROVAL, {
-        designTokensCss,
-      }),
-    ).toEqual([])
+  it('is refused until the owner signs off, and passes once they do', () => {
+    expect(issueCodes(WORKING_BRAND_APPROVAL)).toEqual([
+      'approval-status',
+      'approval-missing',
+    ])
     expect(() => {
       assertWorkingBrandApproved()
-    }).not.toThrow()
+    }).toThrow('approval-status')
+    expect(issueCodes(cloneApproval())).toEqual([])
   })
 
   it('keeps the visual direction aligned with the shared CSS tokens', () => {
@@ -128,6 +139,7 @@ describe('working brand approval', () => {
 
     const finalized = {
       ...WORKING_BRAND_APPROVAL,
+      status: 'approved' as const,
       publicBranding: {
         ...WORKING_BRAND_APPROVAL.publicBranding,
         finalized: true,
@@ -146,6 +158,23 @@ describe('working brand approval', () => {
     expect(issueCodes(premature)).toContain(
       'public-branding-finalized-before-approval',
     )
+  })
+
+  it('refuses an "approved" record that cites no owner comment', () => {
+    const uncited = {
+      ...WORKING_BRAND_APPROVAL,
+      status: 'approved',
+      approval: {
+        approvedBy: '@mitchelldawkinsjr',
+        approvedAt: '2026-12-13',
+        approvedVia: 'SEOS M0 milestone brief (hub issue #1, work thread #9)',
+        recordedBy: 'SEOS workstream H',
+      },
+    }
+    expect(issueCodes(uncited)).toContain('approval-provenance')
+    expect(() => {
+      assertWorkingBrandApproved(uncited)
+    }).toThrow('approval-provenance')
   })
 
   it('rejects an unexpected decision block', () => {

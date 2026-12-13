@@ -1,7 +1,7 @@
 import type { WorkingBrandApproval } from './types.ts'
 
 /**
- * The owner-approved working brand record for M0.
+ * The proposed working brand record for M0, awaiting owner approval.
  *
  * Source of truth for the working product name, initial visual direction, and
  * V1 MVP boundary. Feature streams consume this module instead of re-stating
@@ -14,18 +14,13 @@ import type { WorkingBrandApproval } from './types.ts'
  */
 export const WORKING_BRAND_APPROVAL = {
   schemaVersion: 1,
-  status: 'approved',
-  approval: {
-    approvedBy: '@mitchelldawkinsjr',
-    approvedAt: '2026-12-13',
-    approvedVia: 'SEOS M0 milestone brief (hub issue #1, work thread #9)',
-    recordedBy: 'SEOS workstream H',
-  },
+  status: 'draft',
+  approval: null,
   publicBranding: {
     finalized: false,
     finalizationRequires: 'separate-owner-signoff',
     note:
-      'This record approves working branding only. The final logo, trademark, ' +
+      'This record covers working branding only. The final logo, trademark, ' +
       'marketing site, and store listing require a separate owner sign-off ' +
       'after this gate.',
   },

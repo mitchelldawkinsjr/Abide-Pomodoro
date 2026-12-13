@@ -60,6 +60,8 @@ export const REQUIRED_OUT_OF_SCOPE_IDS: readonly string[] = [
 ]
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const APPROVAL_PERMALINK =
+  /^https:\/\/github\.com\/mitchelldawkinsjr\/Abide-Pomodoro\/(issues|pull)\/\d+#(issuecomment|pullrequestreview)-\d+$/
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 const MILESTONES = new Set(['M0', 'M1', 'M2', 'M3', 'M4', 'post-v1'])
 const DECISION_KEYS = new Set(['workingName', 'visualDirection', 'mvpScope'])
@@ -138,8 +140,12 @@ export function validateWorkingBrandApproval(
     if (!isIsoDate(approval.approvedAt)) {
       add('approval-date', 'Owner sign-off must include a valid YYYY-MM-DD date.')
     }
-    if (!isNonEmptyString(approval.approvedVia)) {
-      add('approval-provenance', 'Owner sign-off must record where approval came from.')
+    // The link proves where to look, not who wrote it: a person still checks the author.
+    if (
+      typeof approval.approvedVia !== 'string' ||
+      !APPROVAL_PERMALINK.test(approval.approvedVia)
+    ) {
+      add('approval-provenance', 'Owner sign-off must link the issue or PR comment that gave it.')
     }
     if (!isNonEmptyString(approval.recordedBy)) {
       add('approval-recorder', 'Owner sign-off must record who transcribed it.')
