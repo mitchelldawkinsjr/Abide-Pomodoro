@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "task-duplicate",
+      "title": "First",
+      "estimatedFocusSessions": 1,
+      "completedFocusSessions": 0,
+      "isDone": false,
+      "createdAt": 1762900000000,
+      "updatedAt": 1762900000000
+    },
+    {
+      "id": "task-duplicate",
+      "title": "Second",
+      "estimatedFocusSessions": 2,
+      "completedFocusSessions": 0,
+      "isDone": false,
+      "createdAt": 1762900100000,
+      "updatedAt": 1762900100000
+    }
+  ],
+  "activeTaskId": null
+}

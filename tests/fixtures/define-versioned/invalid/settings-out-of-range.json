@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "durations": {
+    "focusMinutes": 0,
+    "shortBreakMinutes": 5,
+    "longBreakMinutes": 15,
+    "focusSessionsPerJourney": 4
+  },
+  "soundEnabled": true,
+  "breathingEnabled": true,
+  "selectedArtworkId": "nature-1",
+  "wakeLockEnabled": false
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "col-3-23",
+      "reference": "Colossians 3:23",
+      "text": "Whatever you do, work heartily, as for the Lord, and not for men.",
+      "theme": "diligence",
+      "translation": "WEB"
+    },
+    {
+      "id": "prov-16-3",
+      "reference": "Proverbs 16:3",
+      "text": "Commit your deeds to Yahweh, and your plans shall succeed.",
+      "theme": "focus",
+      "translation": "WEB"
+    },
+    {
+      "id": "ps-46-10",
+      "reference": "Psalm 46:10",
+      "text": "Be still, and know that I am God. I will be exalted among the nations.",
+      "theme": "rest",
+      "translation": "WEB"
+    }
+  ]
+}
