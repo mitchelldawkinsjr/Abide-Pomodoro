@@ -58,7 +58,7 @@ describe('pomodoroState', () => {
     const later = mid + 60_000
     t = reduceTimer(t, 'resume', later, testDurations).timer
     expect(t.phase).toBe('focus')
-    expect(getRemainingMs(t, later)).toBe(20 * 60_000 - 60_000)
+    expect(getRemainingMs(t, later)).toBe(20 * 60_000)
   })
 
   it('completes focus after pause and resume when deadline passes', () => {

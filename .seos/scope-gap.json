@@ -1,1 +1,0 @@
-{"paths":["src/lib/pomodoroState.test.ts"],"reason":"The F-001 fix is committed in the in-scope files, but this test still asserts the old behavior (paused time counts down). Line 61 must change from `20 * 60_000 - 60_000` to `20 * 60_000`; `npm run test` fails on that one assertion until it does."}
