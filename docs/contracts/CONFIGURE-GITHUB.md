@@ -19,14 +19,14 @@ wiring stream own `package.json`; **this workstream never edits it**.
 | Gate | Canonical script | Current repository script | Transitional fallback in CI |
 |------|------------------|---------------------------|-----------------------------|
 | Lint | `npm run lint` | `lint` → `eslint .` | none needed |
-| Type check | `npm run typecheck` | not present on `main` yet | `npx tsc -b` |
+| Type check | `npm run typecheck` | `typecheck` → `tsc -b` | `npx tsc -b` (now unused) |
 | Unit tests | `npm run test` | `test` → `vitest run` | none needed |
 | Build | `npm run build` | `build` → `tsc -b && vite build` | none needed |
 | End-to-end | `npm run e2e` | `test:e2e` → `playwright test` | `npm run test:e2e` |
 
 Why the fallbacks: A–G land from parallel branches cut from `main`. Workstream A
-adds `typecheck`; the wiring stream adds the `e2e` alias and reconciles names.
-Until those merge, the workflow detects the missing script with
+has added `typecheck`; the wiring stream adds the `e2e` alias and reconciles names.
+Until then, the workflow detects the missing script with
 `node -p "require('./package.json').scripts.<name>"` and runs the equivalent
 command, emitting a GitHub notice. Once the canonical scripts exist, CI calls
 them automatically — no workflow edit is required for the fallback to disappear.
@@ -73,7 +73,7 @@ Run the same commands CI runs, in this order:
 npm ci
 npm run lint
 npm run agent:compose:check
-npm run typecheck        # or: npx tsc -b until workstream A lands
+npm run typecheck
 npm run test
 npm run build
 npm run check:bundle
@@ -83,21 +83,21 @@ npm run e2e              # or: npm run test:e2e until the wiring alias lands
 
 ## Verification (workstream G)
 
-Executed on `seos/G-96da384a` after `npm ci`:
+Executed locally on `seos/G-96da384a` at merge commit `20bfc8e`, after `npm ci`:
 
 | Check | Command | Result |
 |-------|---------|--------|
 | Lint | `npm run lint` | exit 0, no findings |
-| Type check | `npx tsc -b` | exit 0, no diagnostics |
-| Unit tests | `npm run test` | 12 files, 42 tests passed |
+| Type check | `npm run typecheck` | exit 0, no diagnostics |
+| Unit tests | `npm run test` | 19 files, 117 tests passed |
 | Build | `npm run build` | `tsc -b` + Vite build succeeded; `dist/` emitted |
-| Bundle guard | `npm run check:bundle` | passed (CSS 28.3 KiB, app 254.1 KiB, vendor 48.6 KiB) |
+| Bundle guard | `npm run check:bundle` | passed (CSS 29.6 KiB, app 254.1 KiB, vendor 48.6 KiB) |
 | Agent guard | `npm run agent:compose:check` | 2 composed files up to date |
-| End-to-end | `npx playwright test` | 12 Playwright tests passed in Chromium |
+| End-to-end | `npm run test:e2e` | 12 Playwright tests passed in Chromium |
 
-`npm run typecheck` and `npm run e2e` are not defined on this branch yet; that is
-the documented handoff to the toolchain/wiring streams, not a silent skip. CI
-will use them as soon as they exist.
+`npm run e2e` is not defined yet; that is the documented handoff to the wiring
+stream, not a silent skip. CI will use it as soon as it exists. These are local
+results; the GitHub Actions run on the pull request is the CI evidence.
 
 ## Boundaries
 
