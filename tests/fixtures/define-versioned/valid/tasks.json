@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "task-mlq3k9-a1b2c3d",
+      "title": "Draft the architecture note",
+      "estimatedFocusSessions": 3,
+      "completedFocusSessions": 1,
+      "isDone": false,
+      "createdAt": 1762900000000,
+      "updatedAt": 1762903600000
+    },
+    {
+      "id": "task-mlq3ka-e4f5g6h",
+      "title": "Review pull request #12",
+      "estimatedFocusSessions": null,
+      "completedFocusSessions": 2,
+      "isDone": true,
+      "createdAt": 1762890000000,
+      "updatedAt": 1762897200000
+    }
+  ],
+  "activeTaskId": "task-mlq3k9-a1b2c3d"
+}
