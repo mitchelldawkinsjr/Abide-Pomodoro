@@ -5,38 +5,157 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+# Read-only token: CI only checks out code and runs the toolchain.
+permissions:
+  contents: read
+
+# Supersede in-flight PR checks when a branch is updated. Pushes to main are
+# never cancelled so the latest main commit always gets a full validation run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
 
 jobs:
-  validate:
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint
+      - name: ESLint
         run: npm run lint
 
-      - name: Unit tests
+      # Existing repository guard: fail when generated agent context drifts.
+      - name: Agent context check
+        run: npm run agent:compose:check
+
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Canonical script: `npm run typecheck` (workstream A). The fallback keeps
+      # this branch green while the parallel toolchain stream is in flight; the
+      # wiring stream removes it once the script exists on main.
+      - name: Type check (tsc)
+        run: |
+          if [ -n "$(node -p "require('./package.json').scripts.typecheck || ''")" ]; then
+            npm run typecheck
+          else
+            echo "::notice::package.json has no 'typecheck' script; running 'npx tsc -b' until wiring lands."
+            npx tsc -b
+          fi
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Vitest
         run: npm run test
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Build
         run: npm run build
 
       - name: Bundle size check
-        run: node scripts/check-bundle.mjs
+        run: npm run check:bundle
 
-      - name: Agent context check
-        run: npm run agent:compose:check
+      - name: Upload production build
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
+          if-no-files-found: error
 
-      - name: Install Playwright browsers
-        run: npx playwright install chromium --with-deps
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: End-to-end tests
-        run: npm run test:e2e
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # Canonical script: `npm run e2e` (wiring contract). Playwright's
+      # webServer builds and previews the app, so this covers a real
+      # production bundle. Fallback keeps the branch green until the alias
+      # lands; `test:e2e` remains the current script name (see .github/seos.yml).
+      - name: Playwright
+        run: |
+          if [ -n "$(node -p "require('./package.json').scripts.e2e || ''")" ]; then
+            npm run e2e
+          else
+            echo "::notice::package.json has no 'e2e' script; running 'npm run test:e2e' until wiring lands."
+            npm run test:e2e
+          fi
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+          if-no-files-found: ignore
