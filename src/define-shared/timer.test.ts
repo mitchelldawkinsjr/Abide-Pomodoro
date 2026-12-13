@@ -39,10 +39,9 @@ const APPLICATION_COMPLETION_KINDS = {
 } satisfies Record<TimerCompletionKind, true>
 
 const FOCUS_STATE = {
-  phaseId: 'focus',
-  deadline: { kind: 'scheduled', epochMs: 1_750_001_500_000 },
-  pausedFromPhaseId: null,
-  pausedRemainingMs: null,
+  phase: 'focus',
+  deadlineAt: 1_750_001_500_000,
+  pausedFromPhase: null,
   sessionId: 'sess-test',
   completedFocusInJourney: 1,
   creditedCompletions: [],
@@ -168,17 +167,17 @@ describe('shared timer contracts', () => {
     expect(
       validateTimerState({
         ...FOCUS_STATE,
-        phaseId: 'paused',
-        deadline: { kind: 'none' },
-        pausedFromPhaseId: 'focus',
+        phase: 'paused',
+        deadlineAt: null,
+        pausedFromPhase: 'focus',
         pausedRemainingMs: 60_000,
       }).ok,
     ).toBe(true)
     expect(
       validateTimerState({
         ...FOCUS_STATE,
-        phaseId: 'ready',
-        deadline: { kind: 'none' },
+        phase: 'ready',
+        deadlineAt: null,
       }).ok,
     ).toBe(true)
     expect(isTimerPhaseId('shortBreak')).toBe(true)
@@ -186,18 +185,18 @@ describe('shared timer contracts', () => {
   })
 
   it('rejects states whose deadline contradicts their phase', () => {
-    expect(pathsOf(validateTimerState({ ...FOCUS_STATE, deadline: { kind: 'none' } }))).toContain(
-      'deadline',
+    expect(pathsOf(validateTimerState({ ...FOCUS_STATE, deadlineAt: null }))).toContain(
+      'deadlineAt',
     )
     expect(
       pathsOf(
         validateTimerState({
           ...FOCUS_STATE,
-          phaseId: 'idle',
-          deadline: { kind: 'scheduled', epochMs: 1_000 },
+          phase: 'idle',
+          deadlineAt: 1_000,
         }),
       ),
-    ).toContain('deadline')
+    ).toContain('deadlineAt')
   })
 
   it('rejects a paused state without an origin and a running state with one', () => {
@@ -205,14 +204,14 @@ describe('shared timer contracts', () => {
       pathsOf(
         validateTimerState({
           ...FOCUS_STATE,
-          phaseId: 'paused',
-          pausedFromPhaseId: null,
+          phase: 'paused',
+          pausedFromPhase: null,
         }),
       ),
-    ).toContain('pausedFromPhaseId')
+    ).toContain('pausedFromPhase')
     expect(
-      pathsOf(validateTimerState({ ...FOCUS_STATE, pausedFromPhaseId: 'focus' })),
-    ).toContain('pausedFromPhaseId')
+      pathsOf(validateTimerState({ ...FOCUS_STATE, pausedFromPhase: 'focus' })),
+    ).toContain('pausedFromPhase')
   })
 
   it('rejects non-idempotent or unknown completion credit', () => {
@@ -220,7 +219,7 @@ describe('shared timer contracts', () => {
       pathsOf(
         validateTimerState({
           ...FOCUS_STATE,
-          creditedCompletions: ['focus-elapsed', 'focus-elapsed'],
+          creditedCompletions: ['focus', 'focus'],
         }),
       ),
     ).toContain('creditedCompletions[1]')

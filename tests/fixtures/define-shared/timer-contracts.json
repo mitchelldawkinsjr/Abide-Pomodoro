@@ -101,54 +101,49 @@
   ],
   "validStates": [
     {
-      "phaseId": "idle",
-      "deadline": { "kind": "none" },
-      "pausedFromPhaseId": null,
-      "pausedRemainingMs": null,
+      "phase": "idle",
+      "deadlineAt": null,
+      "pausedFromPhase": null,
       "sessionId": "",
       "completedFocusInJourney": 0,
       "creditedCompletions": []
     },
     {
-      "phaseId": "ready",
-      "deadline": { "kind": "none" },
-      "pausedFromPhaseId": null,
-      "pausedRemainingMs": null,
+      "phase": "ready",
+      "deadlineAt": null,
+      "pausedFromPhase": null,
       "sessionId": "sess-ready-01",
       "completedFocusInJourney": 3,
-      "creditedCompletions": ["focus-elapsed", "short-break-elapsed"]
+      "creditedCompletions": ["focus", "shortBreak"]
     },
     {
-      "phaseId": "focus",
-      "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
-      "pausedFromPhaseId": null,
-      "pausedRemainingMs": null,
+      "phase": "focus",
+      "deadlineAt": 1750001500000,
+      "pausedFromPhase": null,
       "sessionId": "sess-focus-01",
       "completedFocusInJourney": 2,
       "creditedCompletions": []
     },
     {
-      "phaseId": "shortBreak",
-      "deadline": { "kind": "scheduled", "epochMs": 1750001800000 },
-      "pausedFromPhaseId": null,
-      "pausedRemainingMs": null,
+      "phase": "shortBreak",
+      "deadlineAt": 1750001800000,
+      "pausedFromPhase": null,
       "sessionId": "sess-focus-01",
       "completedFocusInJourney": 3,
-      "creditedCompletions": ["focus-elapsed"]
+      "creditedCompletions": ["focus"]
     },
     {
-      "phaseId": "longBreak",
-      "deadline": { "kind": "scheduled", "epochMs": 1750002700000 },
-      "pausedFromPhaseId": null,
-      "pausedRemainingMs": null,
+      "phase": "longBreak",
+      "deadlineAt": 1750002700000,
+      "pausedFromPhase": null,
       "sessionId": "sess-focus-01",
       "completedFocusInJourney": 4,
-      "creditedCompletions": ["focus-elapsed", "short-break-elapsed"]
+      "creditedCompletions": ["focus", "shortBreak"]
     },
     {
-      "phaseId": "paused",
-      "deadline": { "kind": "none" },
-      "pausedFromPhaseId": "focus",
+      "phase": "paused",
+      "deadlineAt": null,
+      "pausedFromPhase": "focus",
       "pausedRemainingMs": 900000,
       "sessionId": "sess-focus-01",
       "completedFocusInJourney": 2,
@@ -160,10 +155,22 @@
       "name": "paused requires its remaining time",
       "expectedErrorPath": "pausedRemainingMs",
       "state": {
-        "phaseId": "paused",
-        "deadline": { "kind": "none" },
-        "pausedFromPhaseId": "focus",
-        "pausedRemainingMs": null,
+        "phase": "paused",
+        "deadlineAt": null,
+        "pausedFromPhase": "focus",
+        "sessionId": "sess-focus-01",
+        "completedFocusInJourney": 0,
+        "creditedCompletions": []
+      }
+    },
+    {
+      "name": "running phase must not keep paused time",
+      "expectedErrorPath": "pausedRemainingMs",
+      "state": {
+        "phase": "focus",
+        "deadlineAt": 1750001500000,
+        "pausedFromPhase": null,
+        "pausedRemainingMs": 900000,
         "sessionId": "sess-focus-01",
         "completedFocusInJourney": 0,
         "creditedCompletions": []
@@ -171,11 +178,11 @@
     },
     {
       "name": "paused must not carry a wall-clock deadline",
-      "expectedErrorPath": "deadline",
+      "expectedErrorPath": "deadlineAt",
       "state": {
-        "phaseId": "paused",
-        "deadline": { "kind": "scheduled", "epochMs": 1750001200000 },
-        "pausedFromPhaseId": "focus",
+        "phase": "paused",
+        "deadlineAt": 1750001200000,
+        "pausedFromPhase": "focus",
         "pausedRemainingMs": 900000,
         "sessionId": "sess-focus-01",
         "completedFocusInJourney": 0,
@@ -184,11 +191,11 @@
     },
     {
       "name": "unknown phase id",
-      "expectedErrorPath": "phaseId",
+      "expectedErrorPath": "phase",
       "state": {
-        "phaseId": "break",
-        "deadline": { "kind": "none" },
-        "pausedFromPhaseId": null,
+        "phase": "break",
+        "deadlineAt": null,
+        "pausedFromPhase": null,
         "sessionId": "",
         "completedFocusInJourney": 0,
         "creditedCompletions": []
@@ -196,11 +203,11 @@
     },
     {
       "name": "idle must not carry a deadline",
-      "expectedErrorPath": "deadline",
+      "expectedErrorPath": "deadlineAt",
       "state": {
-        "phaseId": "idle",
-        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
-        "pausedFromPhaseId": null,
+        "phase": "idle",
+        "deadlineAt": 1750001500000,
+        "pausedFromPhase": null,
         "sessionId": "",
         "completedFocusInJourney": 0,
         "creditedCompletions": []
@@ -208,11 +215,11 @@
     },
     {
       "name": "focus requires a deadline",
-      "expectedErrorPath": "deadline",
+      "expectedErrorPath": "deadlineAt",
       "state": {
-        "phaseId": "focus",
-        "deadline": { "kind": "none" },
-        "pausedFromPhaseId": null,
+        "phase": "focus",
+        "deadlineAt": null,
+        "pausedFromPhase": null,
         "sessionId": "sess-focus-01",
         "completedFocusInJourney": 0,
         "creditedCompletions": []
@@ -220,11 +227,12 @@
     },
     {
       "name": "paused requires an origin phase",
-      "expectedErrorPath": "pausedFromPhaseId",
+      "expectedErrorPath": "pausedFromPhase",
       "state": {
-        "phaseId": "paused",
-        "deadline": { "kind": "scheduled", "epochMs": 1750001200000 },
-        "pausedFromPhaseId": null,
+        "phase": "paused",
+        "deadlineAt": null,
+        "pausedFromPhase": null,
+        "pausedRemainingMs": 900000,
         "sessionId": "sess-focus-01",
         "completedFocusInJourney": 0,
         "creditedCompletions": []
@@ -232,12 +240,11 @@
     },
     {
       "name": "running phase must not set an origin phase",
-      "expectedErrorPath": "pausedFromPhaseId",
+      "expectedErrorPath": "pausedFromPhase",
       "state": {
-        "phaseId": "focus",
-        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
-        "pausedFromPhaseId": "focus",
-        "pausedRemainingMs": null,
+        "phase": "focus",
+        "deadlineAt": 1750001500000,
+        "pausedFromPhase": "focus",
         "sessionId": "sess-focus-01",
         "completedFocusInJourney": 0,
         "creditedCompletions": []
@@ -247,9 +254,9 @@
       "name": "journey count must be non-negative",
       "expectedErrorPath": "completedFocusInJourney",
       "state": {
-        "phaseId": "ready",
-        "deadline": { "kind": "none" },
-        "pausedFromPhaseId": null,
+        "phase": "ready",
+        "deadlineAt": null,
+        "pausedFromPhase": null,
         "sessionId": "sess-ready-01",
         "completedFocusInJourney": -1,
         "creditedCompletions": []
@@ -259,21 +266,21 @@
       "name": "completion credit is idempotent",
       "expectedErrorPath": "creditedCompletions[1]",
       "state": {
-        "phaseId": "ready",
-        "deadline": { "kind": "none" },
-        "pausedFromPhaseId": null,
+        "phase": "ready",
+        "deadlineAt": null,
+        "pausedFromPhase": null,
         "sessionId": "sess-ready-01",
         "completedFocusInJourney": 1,
-        "creditedCompletions": ["focus-elapsed", "focus-elapsed"]
+        "creditedCompletions": ["focus", "focus"]
       }
     },
     {
-      "name": "skipping is not a completion reason",
+      "name": "skipping is not a completion kind",
       "expectedErrorPath": "creditedCompletions[0]",
       "state": {
-        "phaseId": "ready",
-        "deadline": { "kind": "none" },
-        "pausedFromPhaseId": null,
+        "phase": "ready",
+        "deadlineAt": null,
+        "pausedFromPhase": null,
         "sessionId": "sess-ready-01",
         "completedFocusInJourney": 1,
         "creditedCompletions": ["skip"]
@@ -283,33 +290,21 @@
       "name": "running phase needs a session id",
       "expectedErrorPath": "sessionId",
       "state": {
-        "phaseId": "focus",
-        "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
-        "pausedFromPhaseId": null,
+        "phase": "focus",
+        "deadlineAt": 1750001500000,
+        "pausedFromPhase": null,
         "sessionId": "",
         "completedFocusInJourney": 0,
         "creditedCompletions": []
       }
     },
     {
-      "name": "unknown deadline kind",
-      "expectedErrorPath": "deadline.kind",
+      "name": "deadline must be a number or null",
+      "expectedErrorPath": "deadlineAt",
       "state": {
-        "phaseId": "focus",
-        "deadline": { "kind": "later" },
-        "pausedFromPhaseId": null,
-        "sessionId": "sess-focus-01",
-        "completedFocusInJourney": 0,
-        "creditedCompletions": []
-      }
-    },
-    {
-      "name": "deadline must be an object",
-      "expectedErrorPath": "deadline",
-      "state": {
-        "phaseId": "focus",
-        "deadline": 42,
-        "pausedFromPhaseId": null,
+        "phase": "focus",
+        "deadlineAt": "1750001500000",
+        "pausedFromPhase": null,
         "sessionId": "sess-focus-01",
         "completedFocusInJourney": 0,
         "creditedCompletions": []

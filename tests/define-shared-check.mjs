@@ -179,7 +179,7 @@ check('completion reasons map one-to-one onto running phases', () => {
 // --- State validation ------------------------------------------------------
 
 check('every phase has at least one valid state fixture', () => {
-  const covered = new Set(contract.validStates.map((state) => state.phaseId))
+  const covered = new Set(contract.validStates.map((state) => state.phase))
   for (const phaseId of TIMER_PHASE_IDS) {
     assert(covered.has(phaseId), `no valid state fixture for "${phaseId}"`)
   }
@@ -188,7 +188,7 @@ check('every phase has at least one valid state fixture', () => {
 check('valid states pass validation', () => {
   for (const state of contract.validStates) {
     const result = validateTimerState(state)
-    assert(result.ok, `valid state for "${state.phaseId}" was rejected`)
+    assert(result.ok, `valid state for "${state.phase}" was rejected`)
   }
 })
 
@@ -203,8 +203,8 @@ check('idle factory output is valid', () => {
   const idle = createIdleTimerState()
   const result = validateTimerState(idle)
   assert(result.ok, 'createIdleTimerState() produced an invalid state')
-  assertEqual(idle.phaseId, 'idle', 'factory phase')
-  assertEqual(idle.deadline.kind, 'none', 'factory deadline')
+  assertEqual(idle.phase, 'idle', 'factory phase')
+  assertEqual(idle.deadlineAt, null, 'factory deadline')
 })
 
 // --- Completion validation -------------------------------------------------
@@ -295,10 +295,10 @@ check('deadline helpers match the fixture', () => {
 
 check('deadlines must be finite, non-negative and absolute', () => {
   const result = validateTimerState({
-    ...contract.validStates.find((state) => state.phaseId === 'focus'),
-    deadline: { kind: 'scheduled', epochMs: Number.NaN },
+    ...contract.validStates.find((state) => state.phase === 'focus'),
+    deadlineAt: Number.NaN,
   })
-  assertFailsWithPath(result, 'deadline.epochMs', 'NaN deadline')
+  assertFailsWithPath(result, 'deadlineAt', 'NaN deadline')
 })
 
 // --- Summary ---------------------------------------------------------------

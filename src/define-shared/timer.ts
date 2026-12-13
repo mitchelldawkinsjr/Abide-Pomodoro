@@ -1,9 +1,9 @@
 /**
  * Shared timer contracts (SEOS M0 / workstream C).
  *
- * This module is the framework-free, dependency-free source of truth for the
- * six timer states the product exposes: idle, ready, focus, short break,
- * long break, and paused. It covers:
+ * Framework-free descriptors, events and validators for the six timer states
+ * the product exposes: idle, ready, focus, short break, long break, and paused.
+ * It covers:
  *
  * - stable phase ids and descriptors,
  * - deadline representation and arithmetic,
@@ -12,11 +12,15 @@
  * - completion events with explicit completion reasons,
  * - runtime validation for persisted/queued values.
  *
- * Feature workstreams implement against these types. Do not invent a second
- * timer vocabulary. The application `TimerPhase` union in
- * `src/lib/contracts.ts` uses the same ids, and `COMPLETION_REASON_BY_PHASE`
- * maps contract reasons onto the application's `TimerCompletionKind` values.
+ * The state shape is the application's `TimerSessionState` from
+ * `src/lib/contracts.ts`; do not define a second one.
  */
+
+import {
+  IDLE_TIMER_SESSION,
+  type TimerCompletionKind,
+  type TimerSessionState,
+} from '../lib/contracts.ts'
 
 /** Stable machine identifier for this contract family. */
 export const TIMER_CONTRACT_ID = 'abide.timer' as const
@@ -196,7 +200,7 @@ type TimerTransitionTable = Readonly<
  * reset is always safe, including a redundant reset from `idle`.
  *
  * `paused` can resume to any running phase; the persisted state's
- * `pausedFromPhaseId` selects which one. `skip` from `paused` follows the same
+ * `pausedFromPhase` selects which one. `skip` from `paused` follows the same
  * rule as skipping the paused interval.
  */
 export const TIMER_TRANSITIONS: TimerTransitionTable = {
@@ -270,19 +274,6 @@ export function completedPhaseForReason(reason: TimerCompletionReason): RunningP
 
 // --- State and event shapes ------------------------------------------------
 
-export interface TimerContractState {
-  readonly phaseId: TimerPhaseId
-  readonly deadline: TimerDeadline
-  /** Set only while `phaseId` is `paused`; the interval that will resume. */
-  readonly pausedFromPhaseId: RunningPhaseId | null
-  /** Frozen time left; a number only while `phaseId` is `paused`. */
-  readonly pausedRemainingMs: number | null
-  readonly sessionId: string
-  readonly completedFocusInJourney: number
-  /** Idempotency ledger: each reason may be credited at most once per session. */
-  readonly creditedCompletions: readonly TimerCompletionReason[]
-}
-
 export interface TimerCompletion {
   readonly type: 'timer/completion'
   readonly reason: TimerCompletionReason
@@ -307,16 +298,8 @@ export interface TimerTransitionEvent {
   readonly completion: TimerCompletion | null
 }
 
-export function createIdleTimerState(): TimerContractState {
-  return {
-    phaseId: 'idle',
-    deadline: NO_DEADLINE,
-    pausedFromPhaseId: null,
-    pausedRemainingMs: null,
-    sessionId: '',
-    completedFocusInJourney: 0,
-    creditedCompletions: [],
-  }
+export function createIdleTimerState(): TimerSessionState {
+  return { ...IDLE_TIMER_SESSION, creditedCompletions: [] }
 }
 
 // --- Runtime validation ----------------------------------------------------
@@ -328,7 +311,7 @@ export interface TimerContractViolation {
 }
 
 export type TimerStateValidation =
-  | { readonly ok: true; readonly value: TimerContractState }
+  | { readonly ok: true; readonly value: TimerSessionState }
   | { readonly ok: false; readonly errors: readonly TimerContractViolation[] }
 
 export type TimerCompletionValidation =
@@ -471,56 +454,57 @@ export function validateTimerState(input: unknown): TimerStateValidation {
   }
   const errors: TimerContractViolation[] = []
 
-  const phaseRaw = input['phaseId']
-  let phaseId: TimerPhaseId | null = null
-  if (!isTimerPhaseId(phaseRaw)) {
-    errors.push({
-      path: 'phaseId',
-      message: `unknown phase id: ${describeValue(phaseRaw)}`,
-    })
-  } else {
-    phaseId = phaseRaw
+  const phaseRaw = input['phase']
+  const phase = isTimerPhaseId(phaseRaw) ? phaseRaw : null
+  if (phase === null) {
+    errors.push({ path: 'phase', message: `unknown phase id: ${describeValue(phaseRaw)}` })
   }
 
-  const deadline = parseDeadline(input['deadline'], 'deadline', errors)
-  if (phaseId !== null && deadline !== null) {
-    checkDeadlineForPhase(phaseId, deadline, 'deadline', errors)
+  const deadlineRaw = input['deadlineAt']
+  const deadlineAt = isFiniteNumber(deadlineRaw) ? deadlineRaw : null
+  if (deadlineRaw !== null && deadlineAt === null) {
+    errors.push({ path: 'deadlineAt', message: 'deadlineAt must be a finite number or null' })
+  } else if (phase !== null) {
+    checkDeadlineForPhase(
+      phase,
+      deadlineAt === null ? NO_DEADLINE : scheduledDeadline(deadlineAt),
+      'deadlineAt',
+      errors,
+    )
   }
 
-  const pausedFromRaw = input['pausedFromPhaseId']
-  const pausedFromPhaseId = isRunningPhaseId(pausedFromRaw) ? pausedFromRaw : null
-  if (pausedFromRaw !== null && pausedFromPhaseId === null) {
+  const pausedFromRaw = input['pausedFromPhase']
+  const pausedFromPhase = isRunningPhaseId(pausedFromRaw) ? pausedFromRaw : null
+  if (pausedFromRaw !== null && pausedFromPhase === null) {
     errors.push({
-      path: 'pausedFromPhaseId',
-      message: 'pausedFromPhaseId must be null or a running phase id',
+      path: 'pausedFromPhase',
+      message: 'pausedFromPhase must be null or a running phase id',
     })
   }
-  if (phaseId === 'paused' && pausedFromPhaseId === null) {
-    errors.push({
-      path: 'pausedFromPhaseId',
-      message: 'the paused phase requires pausedFromPhaseId',
-    })
+  if (phase === 'paused' && pausedFromPhase === null) {
+    errors.push({ path: 'pausedFromPhase', message: 'the paused phase requires pausedFromPhase' })
   }
-  if (phaseId !== null && phaseId !== 'paused' && pausedFromRaw !== null) {
+  if (phase !== null && phase !== 'paused' && pausedFromRaw !== null) {
     errors.push({
-      path: 'pausedFromPhaseId',
-      message: `phase "${phaseId}" must not set pausedFromPhaseId`,
+      path: 'pausedFromPhase',
+      message: `phase "${phase}" must not set pausedFromPhase`,
     })
   }
 
+  // Absent (not null) outside `paused`, matching what `reduceTimer` emits.
   const remainingRaw = input['pausedRemainingMs']
   const pausedRemainingMs =
-    isFiniteNumber(remainingRaw) && remainingRaw >= 0 ? remainingRaw : null
-  if (phaseId === 'paused' && pausedRemainingMs === null) {
+    isFiniteNumber(remainingRaw) && remainingRaw >= 0 ? remainingRaw : undefined
+  if (phase === 'paused' && pausedRemainingMs === undefined) {
     errors.push({
       path: 'pausedRemainingMs',
       message: 'the paused phase requires a non-negative pausedRemainingMs',
     })
   }
-  if (phaseId !== null && phaseId !== 'paused' && remainingRaw !== null) {
+  if (phase !== null && phase !== 'paused' && remainingRaw !== undefined) {
     errors.push({
       path: 'pausedRemainingMs',
-      message: `phase "${phaseId}" must not set pausedRemainingMs`,
+      message: `phase "${phase}" must not set pausedRemainingMs`,
     })
   }
 
@@ -528,8 +512,8 @@ export function validateTimerState(input: unknown): TimerStateValidation {
   const sessionId = typeof sessionRaw === 'string' ? sessionRaw : null
   if (sessionId === null) {
     errors.push({ path: 'sessionId', message: 'sessionId must be a string' })
-  } else if (phaseId !== null) {
-    checkSessionIdForPhase(phaseId, sessionId, 'sessionId', errors)
+  } else if (phase !== null) {
+    checkSessionIdForPhase(phase, sessionId, 'sessionId', errors)
   }
 
   const journeyRaw = input['completedFocusInJourney']
@@ -542,51 +526,40 @@ export function validateTimerState(input: unknown): TimerStateValidation {
   }
 
   const creditedRaw = input['creditedCompletions']
-  const creditedCompletions: TimerCompletionReason[] = []
+  const creditedCompletions: TimerCompletionKind[] = []
   if (!Array.isArray(creditedRaw)) {
     errors.push({
       path: 'creditedCompletions',
       message: 'creditedCompletions must be an array',
     })
   } else {
-    const seen = new Set<TimerCompletionReason>()
-    creditedRaw.forEach((reason, index) => {
+    creditedRaw.forEach((kind, index) => {
       const path = `creditedCompletions[${String(index)}]`
-      if (!isTimerCompletionReason(reason)) {
-        errors.push({
-          path,
-          message: `unknown completion reason: ${describeValue(reason)}`,
-        })
-        return
+      // Completion kinds are the running phase ids.
+      if (!isRunningPhaseId(kind)) {
+        errors.push({ path, message: `unknown completion kind: ${describeValue(kind)}` })
+      } else if (creditedCompletions.includes(kind)) {
+        errors.push({ path, message: `duplicate completion kind: ${kind}` })
+      } else {
+        creditedCompletions.push(kind)
       }
-      if (seen.has(reason)) {
-        errors.push({ path, message: `duplicate completion reason: ${reason}` })
-        return
-      }
-      seen.add(reason)
-      creditedCompletions.push(reason)
     })
   }
 
   if (errors.length > 0) {
     return { ok: false, errors }
   }
-  if (
-    phaseId === null ||
-    deadline === null ||
-    sessionId === null ||
-    completedFocusInJourney === null
-  ) {
+  if (phase === null || sessionId === null || completedFocusInJourney === null) {
     return failure('', 'timer state is incomplete')
   }
 
   return {
     ok: true,
     value: {
-      phaseId,
-      deadline,
-      pausedFromPhaseId,
-      pausedRemainingMs,
+      phase,
+      deadlineAt,
+      pausedFromPhase,
+      ...(pausedRemainingMs === undefined ? {} : { pausedRemainingMs }),
       sessionId,
       completedFocusInJourney,
       creditedCompletions,

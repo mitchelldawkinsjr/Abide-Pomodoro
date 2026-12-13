@@ -1,7 +1,9 @@
 # Shared timer contracts
 
 Workstream: **C — shared timer contracts** (milestone M0).
-Source of truth: `src/define-shared/timer.ts` (contract id `abide.timer`, version `1`).
+State shape: `TimerSessionState` in `src/lib/contracts.ts`.
+Descriptors, events and validators: `src/define-shared/timer.ts` (contract id
+`abide.timer`, version `1`).
 Machine-readable snapshot: `tests/fixtures/define-shared/timer-contracts.json`.
 Executable check: `node tests/define-shared-check.mjs`.
 
@@ -23,11 +25,13 @@ implement against the module rather than defining a parallel timer vocabulary.
 `shortBreak` and `longBreak` are the machine ids for the human labels
 "Short break" and "Long break". They match the application `TimerPhase` union in
 `src/lib/contracts.ts`; the unit test fails at compile time if that union grows
-without this contract. The `paused` phase is an overlay: `pausedFromPhaseId`
+without this contract. The `paused` phase is an overlay: `pausedFromPhase`
 records which running interval will resume and `pausedRemainingMs` the time
 left on it.
 
 ## Deadlines
+
+State stores `deadlineAt: number | null`. Events carry the tagged form:
 
 ```ts
 type TimerDeadline =
@@ -37,10 +41,11 @@ type TimerDeadline =
 
 - Deadlines are **absolute wall-clock milliseconds**, not remaining seconds or
   tick counts. They survive reloads, background tabs, and throttled timers.
-- `idle`, `ready`, and `paused` must have `{ kind: 'none' }`.
-- `focus`, `shortBreak`, and `longBreak` must have
-  `{ kind: 'scheduled', epochMs }` with a finite timestamp.
-- A paused state freezes `pausedRemainingMs` (finite, `>= 0`; `null` in every
+- `idle`, `ready`, and `paused` must have `deadlineAt: null` (`{ kind: 'none' }`
+  in events).
+- `focus`, `shortBreak`, and `longBreak` must have a finite `deadlineAt`
+  (`{ kind: 'scheduled', epochMs }` in events).
+- A paused state freezes `pausedRemainingMs` (finite, `>= 0`; absent in every
   other phase). Resuming schedules `now + pausedRemainingMs`, so time spent
   paused, including across reloads, is never counted.
 - `remainingMsAt(deadline, nowMs)` returns `null` when there is no deadline and
@@ -63,12 +68,16 @@ from `idle`). `deadline-reached` is the only cause that produces a completion.
 
 - Focus completion selects `shortBreak` or `longBreak` based on the journey
   counter; the contract admits both targets and the caller decides.
-- `paused` resumes to whichever running phase `pausedFromPhaseId` names.
+- `paused` resumes to whichever running phase `pausedFromPhase` names.
 - Skipping `focus` does **not** increment the journey counter and goes to a
   `shortBreak`; skipping either break returns to `ready`.
 
 Helpers: `transitionTargets(from, cause)`, `canTransition(from, cause, to)`,
 `allowedCauses(from)`, and the exported `TIMER_TRANSITIONS` table.
+
+This table describes events. `reduceTimer` is gated by `TIMER_PHASE_TRANSITIONS`
+in `src/lib/contracts.ts`, which ignores `reset` from `idle` and calls
+`deadline-reached` `tick`.
 
 ## Transition events
 
@@ -147,21 +156,25 @@ Rules:
   authoritative mapping.
 - `completedAt` must not precede the elapsed deadline, and `sessionId` must be
   non-empty, so duplicate credit is detectable per session.
-- `TimerContractState.creditedCompletions` is an idempotency ledger: each reason
-  may appear at most once per state snapshot. Skipping or resetting therefore
+- `TimerSessionState.creditedCompletions` is an idempotency ledger of
+  `TimerCompletionKind` values: each kind may appear at most once per state
+  snapshot. Skipping or resetting therefore
   produces no completion and mutates no ledger entry.
 
 ## State shape
 
+The state is the application's `TimerSessionState` (`src/lib/contracts.ts`), the
+shape `reduceTimer` returns and the app persists:
+
 ```ts
-interface TimerContractState {
-  phaseId: TimerPhaseId
-  deadline: TimerDeadline
-  pausedFromPhaseId: RunningPhaseId | null   // set only while paused
-  pausedRemainingMs: number | null           // set only while paused
+interface TimerSessionState {
+  phase: TimerPhase
+  deadlineAt: number | null
+  pausedFromPhase: RunningTimerPhase | null  // set only while paused
+  pausedRemainingMs?: number                 // present only while paused
   sessionId: string
   completedFocusInJourney: number            // non-negative integer
-  creditedCompletions: readonly TimerCompletionReason[]
+  creditedCompletions: TimerCompletionKind[]
 }
 ```
 
@@ -169,10 +182,9 @@ Example running state:
 
 ```json
 {
-  "phaseId": "focus",
-  "deadline": { "kind": "scheduled", "epochMs": 1750001500000 },
-  "pausedFromPhaseId": null,
-  "pausedRemainingMs": null,
+  "phase": "focus",
+  "deadlineAt": 1750001500000,
+  "pausedFromPhase": null,
   "sessionId": "sess-focus-01",
   "completedFocusInJourney": 2,
   "creditedCompletions": []
@@ -183,9 +195,9 @@ Example paused state:
 
 ```json
 {
-  "phaseId": "paused",
-  "deadline": { "kind": "none" },
-  "pausedFromPhaseId": "focus",
+  "phase": "paused",
+  "deadlineAt": null,
+  "pausedFromPhase": "focus",
   "pausedRemainingMs": 900000,
   "sessionId": "sess-focus-01",
   "completedFocusInJourney": 2,
@@ -201,19 +213,21 @@ result:
 
 ```ts
 type TimerStateValidation =
-  | { ok: true; value: TimerContractState }
+  | { ok: true; value: TimerSessionState }
   | { ok: false; errors: readonly { path: string; message: string }[] }
 ```
 
 Use these at persistence boundaries, storage migration seams, and message
-queues. Guards are also exported for lightweight narrowing: `isTimerPhaseId`,
+queues. `validateTimerState` checks the current shape; a legacy paused record
+without `pausedRemainingMs` must go through `normalizePausedTimer` first. Guards
+are also exported for lightweight narrowing: `isTimerPhaseId`,
 `isRunningPhaseId`, `isTimerCompletionReason`, `isTimerTransitionCause`.
 
 Validation rejects, among other things:
 
 - unknown phase ids, deadline kinds, transition causes, or completion reasons;
 - deadlines on `idle`/`ready`/`paused` and missing deadlines on running phases;
-- a `paused` state without `pausedFromPhaseId` or `pausedRemainingMs`, or either
+- a `paused` state without `pausedFromPhase` or `pausedRemainingMs`, or either
   one on a non-paused phase;
 - negative or fractional journey counters, empty required session ids;
 - malformed or duplicate completion credit;
@@ -231,7 +245,7 @@ import {
 } from '@/define-shared'
 
 const idle = createIdleTimerState()
-const next = canTransition(idle.phaseId, 'start', 'ready')
+const next = canTransition(idle.phase, 'start', 'ready')
 
 const event = validateTimerTransitionEvent(message)
 if (event.ok && event.value.cause === 'deadline-reached') {
@@ -244,20 +258,18 @@ if (event.ok && event.value.cause === 'deadline-reached') {
 
 ## Relationship to `src/lib/contracts.ts`
 
-This module introduces no competing vocabulary. The mapping is:
+The state shape and phase ids are the application's. Events differ as follows:
 
-| Application contract | Shared timer contract |
-|----------------------|-----------------------|
-| `TimerPhase` | `TimerPhaseId` (identical ids) |
-| `TimerSessionState.phase` | `TimerContractState.phaseId` |
-| `TimerSessionState.deadlineAt: number \| null` | `TimerDeadline` (`none` / `scheduled`) |
-| `TimerSessionState.pausedFromPhase` | `pausedFromPhaseId` |
-| `TimerSessionState.pausedRemainingMs?` (absent unless paused) | `pausedRemainingMs` (`null` unless paused) |
+| Application contract | Transition / completion events |
+|----------------------|--------------------------------|
+| `TimerPhase` | `fromPhaseId` / `toPhaseId` (identical ids) |
+| `deadlineAt: number \| null` | `TimerDeadline` (`none` / `scheduled`) |
 | `TimerCompletionKind` | key of `COMPLETION_REASON_BY_PHASE` |
 | `TimerCompletionEvent.kind` | `TimerCompletion.reason` (`focus-elapsed`, …) |
 
-`src/define-shared/timer.test.ts` asserts the phase and completion-kind
-vocabularies stay in lockstep, so a new application phase forces an update here.
+`src/define-shared/app-state.test.ts` checks that `validateTimerState` accepts
+every state `reduceTimer` produces. `timer.test.ts` asserts the phase and
+completion-kind vocabularies stay in lockstep.
 
 Both persistence validators pass paused states through `normalizePausedTimer`.
 A state saved before `pausedRemainingMs` existed keeps what is left of its old
@@ -268,7 +280,7 @@ unworked time is credited.
 
 ```sh
 node tests/define-shared-check.mjs
-npx vitest run src/define-shared/timer.test.ts
+npx vitest run src/define-shared
 npx tsc -b
 npx eslint src/define-shared
 ```
