@@ -27,7 +27,9 @@ async function seedShortIntervals(page: import('@playwright/test').Page) {
 test.describe('M4 V1 validation', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
-    await page.evaluate(() => { localStorage.clear(); })
+    await page.evaluate(() => {
+      localStorage.clear()
+    })
     await page.reload()
   })
 
